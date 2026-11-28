@@ -32,6 +32,8 @@
 		flipping?: boolean;
 		/** True at the trail's snapshotted horizon. */
 		atHorizon?: boolean;
+		/** Bumped by a keyboard open to move focus into the dialog. */
+		focusRequest?: number;
 		/** Force a jump to one next token at the focused position. */
 		onflip?: () => void;
 		/** Close the inspector. */
@@ -53,6 +55,7 @@
 		epsilon = 0,
 		flipping = false,
 		atHorizon = false,
+		focusRequest = 0,
 		onflip,
 		onclose,
 		onpick,
@@ -65,6 +68,12 @@
 	const WIDTH = 380;
 	/** Room the dialog needs below the token before it flips above. */
 	const MIN_HEIGHT = 160;
+
+	let dialogEl: HTMLDivElement | null = null;
+
+	$effect(() => {
+		if (focusRequest > 0) dialogEl?.focus();
+	});
 
 	const style = $derived.by(() => {
 		const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
@@ -83,7 +92,14 @@
 	});
 </script>
 
-<div class="token-dialog" {style} role="dialog" aria-label="Token inspector">
+<div
+	class="token-dialog"
+	{style}
+	role="dialog"
+	aria-label="Token inspector"
+	tabindex="-1"
+	bind:this={dialogEl}
+>
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
 	{#if state === 'loading'}
 		<p class="msg">Reading inspector…</p>

@@ -7,7 +7,7 @@ cut text into tokens, and distance functions — language-model embeddings,
 spelling, shared letters, WordNet relations — define networks of similarity
 between them. A visitor walks a token through such a network: by scrubbing a
 stochastic process on the timeline, by inspecting a token's local neighbourhood
-on hover, or by following the full graph.
+on click, or by following the full graph.
 
 The D3PM chain is one mechanism for that walk, not the frame — it stays
 documented in `DESIGN.md` and in the maths below as a way of moving tokens, not

@@ -288,6 +288,8 @@
 	let inspector: InspectorState | null = $state(null);
 	/** Monotonic id to ignore stale neighbor-query results. */
 	let queryId = 0;
+	/** Bumped on a keyboard open to move focus into the dialog. */
+	let dialogFocus = $state(0);
 	/** True while a "Load more" page is in flight; ignores extra clicks. */
 	let listPagePending = false;
 	/** Monotonic id to drop a page that a newer inspector superseded. */
@@ -366,7 +368,7 @@
 				p: inspectionStore.p,
 			})
 			.then((graph) => {
-				// Ignore stale results (mouse moved to another token).
+				// Ignore results from a superseded inspector.
 				if (query !== queryId || !inspector) return;
 				// A provider-less strategy stays unavailable even when the
 				// trajectory chain itself could be drawn.
@@ -398,10 +400,19 @@
 		return !(tokenizerStore.currentId === 'words' && (displayed === ' ' || displayed === '\n'));
 	}
 
-	/** Click/Enter/Space opens the inspector at the clicked position and time. */
-	function handleTokenPin(tokenId: number, index: number, rect: DOMRect): void {
+	/**
+	 * Click/Enter/Space opens the inspector at the clicked position and time.
+	 * A keyboard open moves focus into the dialog; a pointer click leaves it.
+	 */
+	function handleTokenPin(
+		tokenId: number,
+		index: number,
+		rect: DOMRect,
+		viaKeyboard = false,
+	): void {
 		if (!inspectable(index)) return;
 		queryInspector(tokenId, index, rect.left, rect.top, trajectoryStore.t);
+		dialogFocus = viaKeyboard ? dialogFocus + 1 : 0;
 	}
 
 	/**
@@ -496,10 +507,9 @@
 	 */
 	function handleOutsidePointerDown(e: PointerEvent): void {
 		if (!inspector) return;
-		const target = e.target as HTMLElement | null;
-		if (!target) return;
+		const target = e.target as HTMLElement;
 		const exempt = target.closest(
-			'.token-dialog, .chip, [data-testid="prose-token"], [data-testid="diffuse-button"]',
+			'.token-dialog, [data-inspect-target], [data-testid="diffuse-button"]',
 		);
 		if (!exempt) closeInspector();
 	}
@@ -766,6 +776,7 @@
 				focusId={inspector.tokenId}
 				focusStep={inspector.step}
 				frozen={inspector.frozen}
+				focusRequest={dialogFocus}
 				epsilon={activeEpsilon}
 				flipping={trajectoryStore.stepPending}
 				atHorizon={trajectoryStore.t >= trajectoryStore.maxSteps}

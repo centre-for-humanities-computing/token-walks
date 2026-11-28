@@ -10,7 +10,7 @@
 		/** Position whose inspector is currently open. */
 		pinnedIndex?: number | null;
 		/** Called on click/Enter/Space to open the inspector. */
-		onpin?: (tokenId: number, index: number, rect: DOMRect) => void;
+		onpin?: (tokenId: number, index: number, rect: DOMRect, viaKeyboard?: boolean) => void;
 	}
 
 	let { text, spans = [], inspectable, pinnedIndex = null, onpin }: Props = $props();
@@ -54,6 +54,7 @@
 					class:pinned={pinnedIndex === seg.span.index}
 					style="--r: {seg.span.recency}"
 					data-testid="prose-token"
+					data-inspect-target
 					data-start={seg.span.start}
 					data-end={seg.span.end}
 					data-token-id={seg.span.tokenId}
@@ -65,7 +66,12 @@
 					onkeydown={(e) => {
 						if (e.key !== 'Enter' && e.key !== ' ') return;
 						e.preventDefault();
-						onpin?.(seg.span!.tokenId, seg.span!.index, e.currentTarget.getBoundingClientRect());
+						onpin?.(
+							seg.span!.tokenId,
+							seg.span!.index,
+							e.currentTarget.getBoundingClientRect(),
+							true,
+						);
 					}}>{seg.text}</span
 				>
 			{:else}

@@ -1,5 +1,5 @@
 /**
- * Build the inspection graph for the hover tooltip: the hovered token's
+ * Build the inspection graph for the token dialog: the focused token's
  * trajectory (the distinct tokens it passed through) plus the 1-hop
  * neighborhood of the **focused** trajectory node only.
  *

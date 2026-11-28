@@ -8,7 +8,7 @@
 		/** Position whose inspector is currently open. */
 		pinnedIndex?: number | null;
 		/** Called on click/Enter/Space to open the inspector. */
-		onpin?: (tokenId: number, index: number, rect: DOMRect) => void;
+		onpin?: (tokenId: number, index: number, rect: DOMRect, viaKeyboard?: boolean) => void;
 	}
 
 	let { tokens, ids, recency, inspectable, pinnedIndex = null, onpin }: Props = $props();
@@ -31,6 +31,7 @@
 			class:inspectable={inspectable?.(i)}
 			class:pinned={pinnedIndex === i}
 			style="--r: {recency[i]!}"
+			data-inspect-target
 			role="button"
 			tabindex={0}
 			aria-label="token {visibleToken(token)}"
@@ -42,7 +43,7 @@
 				if (e.key !== 'Enter' && e.key !== ' ') return;
 				e.preventDefault();
 				const id = ids[i];
-				if (id !== undefined && onpin) onpin(id, i, e.currentTarget.getBoundingClientRect());
+				if (id !== undefined && onpin) onpin(id, i, e.currentTarget.getBoundingClientRect(), true);
 			}}
 		>
 			<span class="chip-token">{visibleToken(token)}</span>

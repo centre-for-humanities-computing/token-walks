@@ -154,3 +154,33 @@ test('hand-walk: flip repeats by seed and diffuse steps the whole row', async ({
 
 	expect(errors).toEqual([]);
 });
+
+test('hand-walk: each close leaves t-max alone and a keyboard open takes focus', async ({
+	page,
+}) => {
+	await openTrail(page);
+	await pin(page, 1);
+	await pick(page);
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+
+	// Escape, × and an outside click close without touching the timeline.
+	await page.keyboard.press('Escape');
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+
+	await pin(page, 1);
+	await page.getByRole('button', { name: 'Close inspector' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+
+	await pin(page, 1);
+	await page.getByRole('heading', { name: 'Token Walks' }).click();
+	await expect(page.getByRole('dialog')).toHaveCount(0);
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+
+	// A pointer open leaves focus on the token; a keyboard open moves it in.
+	await page.getByTestId('prose-token').nth(1).focus();
+	await page.keyboard.press('Enter');
+	await expect(page.getByRole('dialog')).toBeFocused();
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+});

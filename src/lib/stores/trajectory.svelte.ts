@@ -338,7 +338,7 @@ class TrajectoryStore {
 	}
 
 	/**
-	 * Query the inspection graph for a token (hover tooltip): the token's
+	 * Query the inspection graph for a token (token dialog): the token's
 	 * trajectory chain plus the 1-hop neighborhood of its current token.
 	 *
 	 * Posts a `neighbors` request to the worker and returns a promise

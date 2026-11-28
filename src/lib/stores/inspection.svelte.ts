@@ -1,7 +1,7 @@
 /**
- * Reactive store for the token-inspector (hover tooltip) settings.
+ * Reactive store for the token-inspector dialog settings.
  *
- * Controls how each hop's neighbor spread is limited in the tooltip
+ * Controls how each hop's neighbor spread is limited in the inspector
  * graph: top-$k$ (fixed count) or top-$p$ (cumulative probability).
  * Default is top-$p$ with $p = 0.95$.
  */

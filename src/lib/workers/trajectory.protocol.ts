@@ -20,9 +20,9 @@ export interface TrajectoryWorkerComputeRequest {
 }
 
 /**
- * Query the inspection graph for the hover tooltip.
+ * Query the inspection graph for the token dialog.
  *
- * Asks the worker to build a graph showing the hovered token's trajectory
+ * Asks the worker to build a graph showing the focused token's trajectory
  * (the chain of tokens $x_0 \to x_1 \to \cdots \to x_t$ at one sequence
  * position) plus the 1-hop neighborhood of the current token. Edge
  * weights are exact transition probabilities $Q_s(x_{s+1} \mid x_s)$

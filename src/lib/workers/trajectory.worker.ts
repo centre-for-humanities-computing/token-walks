@@ -608,7 +608,7 @@ function makeLabelOf(
 }
 
 /**
- * Handle an inspection-graph query for the hover tooltip.
+ * Handle an inspection-graph query for the token dialog.
  *
  * Builds the strategy instance (reusing the cached provider for
  * neighborhood strategies) and evaluates exact transition probabilities
