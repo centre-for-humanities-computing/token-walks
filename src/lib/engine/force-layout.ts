@@ -3,7 +3,7 @@
  *
  * Pure function: no DOM, no randomness (initial positions derive from the
  * node index on a circle, so the same graph always yields the same
- * layout). Intended for the hover tooltip now, and reusable for a future
+ * layout). Intended for the token dialog now, and reusable for a future
  * all-trajectories view (move into a worker if graphs grow).
  *
  * Forces per iteration:
