@@ -17,10 +17,14 @@ export const ARC_START = -120;
 /** A chip's fixed box, in px; long labels ellipsize. */
 export const ARC_CHIP_WIDTH = 72;
 export const ARC_CHIP_HEIGHT = 22;
-/** Preferred radius; shrinks with the panel width. */
+/** Preferred radius; shrinks with the panel width or height. */
 export const ARC_MAX_RADIUS = 150;
 /** Room above the top box and below the lowest one, in px. */
 export const ARC_MARGIN = 8;
+/** The arc never shows more than the ranks the shelf also reaches. */
+export const ARC_MAX_ENTRIES = 8;
+/** Adjacent boxes need this centre distance before the arc sheds a rank. */
+export const ARC_MIN_CHORD = 76;
 
 export interface ArcBox {
 	x: number;
@@ -50,9 +54,11 @@ export interface ArcLayout {
 	entries: ArcEntry[];
 }
 
-/** Radius for a panel of `width` px: 150, shrinking with the panel. */
-export function arcRadius(width: number): number {
-	return Math.min(ARC_MAX_RADIUS, width * 0.42);
+/** Radius for a panel `width` by `height` px: 150, shrinking with either. */
+export function arcRadius(width: number, height = Infinity): number {
+	const byWidth = width * 0.42;
+	const byHeight = (height - ARC_CHIP_HEIGHT - 2 * ARC_MARGIN) / 1.5;
+	return Math.max(0, Math.min(ARC_MAX_RADIUS, byWidth, byHeight));
 }
 
 /** Band height a radius needs, including the chips and their margins. */
@@ -61,17 +67,30 @@ export function arcBandHeight(radius: number): number {
 	return 1.5 * radius + ARC_CHIP_HEIGHT + 2 * ARC_MARGIN;
 }
 
+/**
+ * Largest count not above `count` whose adjacent boxes clear
+ * `ARC_MIN_CHORD`; the adjacent centre distance is
+ * $2r \sin(120^\circ / (n - 1))$. Falls back to a lone entry.
+ */
+export function fitCount(count: number, radius: number): number {
+	for (let n = Math.min(count, ARC_MAX_ENTRIES); n > 1; n--) {
+		if (2 * radius * Math.sin((2 * Math.PI) / 3 / (n - 1)) >= ARC_MIN_CHORD) return n;
+	}
+	return Math.min(count, 1);
+}
+
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-export function arcLayout(count: number, width: number): ArcLayout {
-	const radius = arcRadius(width);
+export function arcLayout(count: number, width: number, panelHeight = Infinity): ArcLayout {
+	const radius = arcRadius(width, panelHeight);
 	const height = arcBandHeight(radius);
+	const shown = Math.min(count, ARC_MAX_ENTRIES, fitCount(count, radius));
 	const cx = width / 2;
 	const cy = ARC_MARGIN + radius + ARC_CHIP_HEIGHT / 2;
 	const entries: ArcEntry[] = [];
-	for (let i = 0; i < count; i++) {
+	for (let i = 0; i < shown; i++) {
 		// A lone entry sits at the left end, like rank 0 of a longer arc.
-		const angle = count === 1 ? ARC_START : ARC_START + (i * ARC_SPAN) / (count - 1);
+		const angle = shown === 1 ? ARC_START : ARC_START + (i * ARC_SPAN) / (shown - 1);
 		const ex = cx + radius * Math.sin(rad(angle));
 		const ey = cy - radius * Math.cos(rad(angle));
 		entries.push({

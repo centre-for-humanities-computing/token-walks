@@ -56,7 +56,7 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	// AC3: click pins the inspector at position 1; the chain shows the token.
 	await pin(page, 1);
 	const dialog = page.getByRole('dialog');
-	await expect(dialog.locator('svg')).toContainText('quick', { timeout: TIMEOUT });
+	await expect(dialog.locator('svg.neighbor-graph')).toContainText('quick', { timeout: TIMEOUT });
 	await expect(dialog.getByRole('button', { name: 'Close inspector' })).toBeVisible();
 
 	// AC4: a neighbour pick appends one row and follows it.

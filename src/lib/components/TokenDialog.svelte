@@ -114,7 +114,13 @@
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
 	{#if list?.hasNeighborhood && list.entries.length > 0}
-		<RadialArc {label} entries={list.entries} width={box.contentWidth} {onpick} />
+		<RadialArc
+			{label}
+			entries={list.entries}
+			width={box.contentWidth}
+			height={Math.max(0, box.maxHeight - CHROME)}
+			{onpick}
+		/>
 	{/if}
 	<div class="dialog-scroll">
 		{#if state === 'loading'}

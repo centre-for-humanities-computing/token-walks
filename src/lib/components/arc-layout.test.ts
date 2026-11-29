@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ARC_SPAN, ARC_START, arcLayout, arcRadius } from './arc-layout.js';
+import { ARC_SPAN, ARC_START, arcLayout, arcRadius, fitCount } from './arc-layout.js';
 import type { ArcBox } from './arc-layout.js';
 
 function overlaps(a: ArcBox, b: ArcBox): boolean {
@@ -32,6 +32,30 @@ describe('arcLayout', () => {
 	it('shrinks the radius on a narrow panel', () => {
 		expect(arcRadius(380)).toBe(150);
 		expect(arcRadius(300)).toBeCloseTo(126);
+	});
+
+	it('caps the arc at eight entries however many are stored', () => {
+		expect(arcLayout(25, 380).entries.length).toBe(8);
+		expect(arcLayout(3, 380).entries.length).toBe(3);
+	});
+
+	it('sheds ranks when the band is short', () => {
+		const mid = arcLayout(8, 380, 200);
+		expect(mid.radius).toBeCloseTo(108);
+		expect(mid.entries.length).toBe(6);
+		const short = arcLayout(8, 380, 150);
+		expect(short.radius).toBeCloseTo(74.67, 1);
+		expect(short.entries.length).toBe(4);
+		expect(arcLayout(8, 380, 80).entries.length).toBe(1);
+	});
+
+	it('keeps a rank only while its adjacent chord clears the chip', () => {
+		expect(fitCount(8, 150)).toBe(8);
+		expect(fitCount(8, 126)).toBe(7);
+		expect(fitCount(8, 108)).toBe(6);
+		expect(fitCount(8, 75)).toBe(4);
+		expect(fitCount(8, 20)).toBe(1);
+		expect(fitCount(3, 150)).toBe(3);
 	});
 
 	it('prints the eight-entry geometry table and keeps every box apart', () => {
