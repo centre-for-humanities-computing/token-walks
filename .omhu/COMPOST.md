@@ -87,6 +87,10 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-11-28 — Focus trapping; the dialog is non-modal. — 1 — plan 1 on #123
 - 2026-11-28 — Touch gestures; click, keyboard and wheel only. — 1 — plan 1 on #123
 - 2026-11-28 — A WordNet freeze mask to the page; frozen tokens stay blue until the dialog's note. — 1 — plan 1 on #123
+- 2026-11-29 — Arc rotation, wheel paging, prefetching and a 12-entry window; #125 takes them after this issue's eight. — 1 — plan 1 on #124
+- 2026-11-29 — Dropping the nearest-eight shelf rows that now repeat the arc; #125. — 1 — plan 1 on #124
+- 2026-11-29 — A second `Neighbours (n)` caption in the arc band; the shelf's caption stays the one count. — 1 — plan 1 on #124
+- 2026-11-29 — WordNet relation labels on the arc; #91. — 1 — plan 1 on #124
 - Promoted: click/jump half to #113; mixed-strategies half stays for #60.
 - Promoted: all-neighbours list and forced jumps to #114.
 - Promoted: random flip and one-step diffusion to #115.
