@@ -130,13 +130,17 @@
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
 	{#if list?.hasNeighborhood && list.entries.length > 0}
-		<RadialArc
-			{label}
-			entries={list.entries}
-			width={box.contentWidth}
-			height={Math.max(0, box.maxHeight - CHROME)}
-			{onpick}
-		/>
+		<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
+		{#key focusId}
+			<RadialArc
+				{label}
+				entries={list.entries}
+				total={list.total}
+				width={box.contentWidth}
+				height={Math.max(0, box.maxHeight - CHROME)}
+				{onpick}
+			/>
+		{/key}
 	{/if}
 	<div class="dialog-scroll">
 		{#if status === 'loading'}
@@ -209,6 +213,8 @@
 		position: absolute;
 		top: 2px;
 		right: 4px;
+		/* The arc band is pointer-interactive and paints after this button. */
+		z-index: 1;
 		border: none;
 		background: transparent;
 		font-size: 1rem;

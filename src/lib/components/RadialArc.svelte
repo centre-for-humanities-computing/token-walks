@@ -1,12 +1,14 @@
 <script lang="ts">
 	import type { NeighborListEntry } from '$lib/workers/trajectory.protocol.js';
-	import { arcLayout } from './arc-layout.js';
+	import { arcLayout, arcRadius, clampWindowStart, visibleCount } from './arc-layout.js';
 
 	interface Props {
 		/** The pinned token's display label, at the hub. */
 		label: string;
-		/** Stored neighbours, nearest first; the first eight sit on the arc. */
+		/** Stored neighbours, nearest first; the arc draws a window of them. */
 		entries: readonly NeighborListEntry[];
+		/** The provider's count, which can exceed the loaded entries. */
+		total?: number;
 		/** Content width the arc must fit. */
 		width: number;
 		/** Content height the fixed band may use. */
@@ -15,9 +17,51 @@
 		onpick?: (id: number) => void;
 	}
 
-	let { label, entries, width, height, onpick }: Props = $props();
+	let { label, entries, total, width, height, onpick }: Props = $props();
 
-	const layout = $derived(arcLayout(entries.length, width, height));
+	/** One wheel notch; a line-mode delta counts as sixteen pixels. */
+	const WHEEL_STEP = 40;
+	const WHEEL_LINE = 16;
+	/** A turn sooner than this after the last one is the same notch repeating. */
+	const WHEEL_COOLDOWN = 40;
+
+	const radius = $derived(arcRadius(width, height));
+	/** Only loaded ranks can be drawn, so a page in flight stops the window. */
+	const loaded = $derived(Math.min(total ?? entries.length, entries.length));
+	const maxStart = $derived(Math.max(0, loaded - visibleCount(loaded, radius)));
+
+	/** First rank in the window; rotation is local to this pinned token. */
+	let windowStart = $state(0);
+	const start = $derived(Math.min(windowStart, maxStart));
+	const layout = $derived(arcLayout(loaded, width, height, start));
+
+	let bandEl = $state<HTMLDivElement | null>(null);
+	let wheelDelta = 0;
+	let lastTurn = -Infinity;
+
+	/** Move the window by `by` entries, stopping at the first and last. */
+	function turn(by: number): void {
+		windowStart = clampWindowStart(start + by, loaded, radius);
+	}
+
+	// Svelte marks `onwheel` passive, and the band owns the wheel: it must be
+	// attached non-passively to keep the page and the panel still.
+	$effect(() => {
+		const el = bandEl;
+		if (!el) return;
+		const onWheel = (event: WheelEvent) => {
+			event.preventDefault();
+			if (event.timeStamp - lastTurn < WHEEL_COOLDOWN) return;
+			wheelDelta += event.deltaY * (event.deltaMode === 1 ? WHEEL_LINE : 1);
+			if (Math.abs(wheelDelta) < WHEEL_STEP) return;
+			const by = Math.sign(wheelDelta);
+			wheelDelta = 0;
+			lastTurn = event.timeStamp;
+			turn(by);
+		};
+		el.addEventListener('wheel', onWheel, { passive: false });
+		return () => el.removeEventListener('wheel', onWheel);
+	});
 
 	/** The decorative arc through the entry centres, open at the bottom. */
 	const arcPath = $derived.by(() => {
@@ -28,7 +72,7 @@
 	});
 </script>
 
-<div class="radial-arc" style="height: {layout.height}px">
+<div class="radial-arc" style="height: {layout.height}px" bind:this={bandEl}>
 	<svg class="arc-line" width={layout.width} height={layout.height} aria-hidden="true">
 		<path d={arcPath} />
 	</svg>
@@ -39,6 +83,7 @@
 		<button
 			type="button"
 			class="arc-entry"
+			data-token-id={e.id}
 			style:left={`${entry.cx}px`}
 			style:top={`${entry.cy}px`}
 			style:width={`${entry.box.width}px`}
@@ -50,6 +95,22 @@
 			{text}
 		</button>
 	{/each}
+	<button
+		type="button"
+		class="arc-turn prev"
+		style:top={`${layout.cy + layout.radius / 2}px`}
+		disabled={start === 0}
+		aria-label="Previous neighbours"
+		onclick={() => turn(-1)}>‹</button
+	>
+	<button
+		type="button"
+		class="arc-turn next"
+		style:top={`${layout.cy + layout.radius / 2}px`}
+		disabled={start >= maxStart}
+		aria-label="Next neighbours"
+		onclick={() => turn(1)}>›</button
+	>
 </div>
 
 <style>
@@ -58,15 +119,12 @@
 		width: 100%;
 		/* The band is fixed: only the scrollable remainder may shrink. */
 		flex: none;
-		/* Only the chips take pointer events; the band must not cover the
-		   dialog's close button in its top-right corner. */
-		pointer-events: none;
 	}
 
 	.arc-line {
 		position: absolute;
 		inset: 0;
-		/* Decoration only; the chips and the close button keep their clicks. */
+		/* Decoration only; the chips and the controls keep their clicks. */
 		pointer-events: none;
 	}
 
@@ -96,7 +154,6 @@
 	.arc-entry {
 		position: absolute;
 		transform: translate(-50%, -50%);
-		pointer-events: auto;
 		box-sizing: border-box;
 		padding: 0 5px;
 		border: 1px solid #cbbf9d;
@@ -116,5 +173,41 @@
 	.arc-entry:focus-visible {
 		background: #f5edd8;
 		border-color: #b8963f;
+	}
+
+	.arc-turn {
+		position: absolute;
+		width: 14px;
+		height: 22px;
+		padding: 0;
+		border: 1px solid #cbbf9d;
+		border-radius: 3px;
+		background: #fffdf6;
+		font:
+			0.8rem/1 system-ui,
+			sans-serif;
+		color: #4a3f27;
+		cursor: pointer;
+		/* Level with the arc's lower ends, past the end chips. */
+		transform: translateY(-50%);
+	}
+
+	.arc-turn.prev {
+		left: 0;
+	}
+
+	.arc-turn.next {
+		right: 0;
+	}
+
+	.arc-turn:hover:not(:disabled),
+	.arc-turn:focus-visible {
+		background: #f5edd8;
+		border-color: #b8963f;
+	}
+
+	.arc-turn:disabled {
+		opacity: 0.35;
+		cursor: not-allowed;
 	}
 </style>
