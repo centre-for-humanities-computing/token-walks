@@ -773,6 +773,7 @@
 				state={inspector.status}
 				graph={inspector.graph}
 				list={inspector.list}
+				label={displayTokens.tokens[inspector.index] ?? `#${inspector.tokenId}`}
 				focusId={inspector.tokenId}
 				focusStep={inspector.step}
 				frozen={inspector.frozen}

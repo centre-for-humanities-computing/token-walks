@@ -1,6 +1,8 @@
 <script lang="ts">
 	import NeighborGraph from './NeighborGraph.svelte';
 	import NeighborList from './NeighborList.svelte';
+	import RadialArc from './RadialArc.svelte';
+	import { arcBandHeight, arcRadius } from './arc-layout.js';
 	import type {
 		NeighborGraph as NeighborGraphData,
 		NeighborListPage,
@@ -20,6 +22,8 @@
 		graph: NeighborGraphData | null;
 		/** The stored-neighbourhood page below the graph, when available. */
 		list?: NeighborListPage | null;
+		/** The pinned token's display label, at the arc's hub. */
+		label: string;
 		/** Token id at the focused step; rings and ramps against it. */
 		focusId: number;
 		/** Step the graph was focused on. */
@@ -49,6 +53,7 @@
 		y,
 		state,
 		graph,
+		label,
 		focusId,
 		focusStep,
 		frozen = false,
@@ -66,8 +71,8 @@
 	const OFFSET = 12;
 	/** Preferred dialog width; capped to the viewport on narrow screens. */
 	const WIDTH = 380;
-	/** Room the dialog needs below the token before it flips above. */
-	const MIN_HEIGHT = 160;
+	/** 8 px padding each side plus the 1 px border, when measuring content. */
+	const CHROME = 2 * 8 + 2 * 1;
 
 	let dialogEl: HTMLDivElement | null = null;
 
@@ -75,21 +80,28 @@
 		if (focusRequest > 0) dialogEl?.focus();
 	});
 
-	const style = $derived.by(() => {
+	const box = $derived.by(() => {
 		const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
 		const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
 		const width = Math.min(WIDTH, vw - 16);
+		const contentWidth = width - CHROME;
 		// Flip left of the token near the right edge, then keep the left edge
 		// on screen so the right edge cannot leave it either.
 		const flip = x + width + OFFSET > vw;
 		const left = Math.max(8, flip ? x - width - OFFSET : x + OFFSET);
 		// Flip above the token when the room below is too small; anchor by
-		// `bottom` so the room above caps the scrolled content instead.
-		const flipY = y + OFFSET + MIN_HEIGHT + 8 > vh;
+		// `bottom` so the room above caps the scrolled content instead. The
+		// arc band is fixed, so it sets the room the flip must reserve.
+		const minHeight = arcBandHeight(arcRadius(contentWidth)) + 120;
+		const flipY = y + OFFSET + minHeight + 8 > vh;
 		const vertical = flipY ? `bottom: ${vh - y + OFFSET}px;` : `top: ${y + OFFSET}px;`;
 		const maxHeight = flipY ? Math.max(0, y - OFFSET - 8) : Math.max(0, vh - y - OFFSET - 8);
-		return `left: ${left}px; ${vertical} width: ${width}px; max-height: ${maxHeight}px;`;
+		return { width, contentWidth, left, vertical, maxHeight };
 	});
+
+	const style = $derived(
+		`left: ${box.left}px; ${box.vertical} width: ${box.width}px; max-height: ${box.maxHeight}px;`,
+	);
 </script>
 
 <div
@@ -101,34 +113,39 @@
 	bind:this={dialogEl}
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
-	{#if state === 'loading'}
-		<p class="msg">Reading inspector…</p>
-	{:else if state === 'error'}
-		<p class="msg error">Failed to compute the inspection graph.</p>
-	{:else if state === 'unavailable'}
-		<p class="msg">Neighborhood not available for this strategy.</p>
-	{:else if graph}
-		<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
-		{#if list?.hasNeighborhood}
-			<NeighborList page={list} {onpick} {onloadmore} />
-		{/if}
+	{#if list?.hasNeighborhood && list.entries.length > 0}
+		<RadialArc {label} entries={list.entries} width={box.contentWidth} {onpick} />
 	{/if}
-	<div class="pin-actions">
-		<button
-			class="flip-btn"
-			data-testid="flip-button"
-			disabled={frozen || atHorizon || flipping || state === 'loading' || state === 'error'}
-			title="Force a jump to one next token from the active kernel at this position"
-			onclick={() => onflip?.()}
-		>
-			Flip this token
-		</button>
-		{#if epsilon > 0}
-			<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
+	<div class="dialog-scroll">
+		{#if state === 'loading'}
+			<p class="msg">Reading inspector…</p>
+		{:else if state === 'error'}
+			<p class="msg error">Failed to compute the inspection graph.</p>
+		{:else if state === 'unavailable'}
+			<p class="msg">Neighborhood not available for this strategy.</p>
+		{:else if graph}
+			<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
+			{#if list?.hasNeighborhood}
+				<NeighborList page={list} {onpick} {onloadmore} />
+			{/if}
 		{/if}
-		{#if frozen}
-			<p class="note">This position is frozen, so it cannot be flipped.</p>
-		{/if}
+		<div class="pin-actions">
+			<button
+				class="flip-btn"
+				data-testid="flip-button"
+				disabled={frozen || atHorizon || flipping || state === 'loading' || state === 'error'}
+				title="Force a jump to one next token from the active kernel at this position"
+				onclick={() => onflip?.()}
+			>
+				Flip this token
+			</button>
+			{#if epsilon > 0}
+				<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
+			{/if}
+			{#if frozen}
+				<p class="note">This position is frozen, so it cannot be flipped.</p>
+			{/if}
+		</div>
 	</div>
 </div>
 
@@ -142,10 +159,17 @@
 		border-radius: 6px;
 		box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
 		padding: 8px;
-		/* Long lists scroll inside the clamped dialog; no motion. */
-		overflow-y: auto;
+		/* A fixed arc band above a scrolling remainder. */
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
 		/* A Svelte intro would not run on mount, so the open is a keyframe. */
 		animation: dialog-in 100ms ease-out;
+	}
+
+	.dialog-scroll {
+		overflow-y: auto;
+		min-height: 0;
 	}
 
 	@keyframes dialog-in {
