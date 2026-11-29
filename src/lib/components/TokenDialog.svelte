@@ -17,8 +17,8 @@
 		 * `error` when graph construction failed, `unavailable` when the
 		 * strategy has no neighborhood support.
 		 */
-		state: 'loading' | 'ready' | 'error' | 'unavailable';
-		/** The graph, when `state === 'ready'`. */
+		status: 'loading' | 'ready' | 'error' | 'unavailable';
+		/** The graph, when `status === 'ready'`. */
 		graph: NeighborGraphData | null;
 		/** The stored-neighbourhood page below the graph, when available. */
 		list?: NeighborListPage | null;
@@ -51,7 +51,7 @@
 	let {
 		x,
 		y,
-		state,
+		status,
 		graph,
 		label,
 		focusId,
@@ -76,13 +76,29 @@
 
 	let dialogEl: HTMLDivElement | null = null;
 
+	/** Viewport size, tracked so the dialog re-fits when the window changes. */
+	let viewport = $state({
+		vw: typeof window !== 'undefined' ? window.innerWidth : 1200,
+		vh: typeof window !== 'undefined' ? window.innerHeight : 900,
+	});
+
+	$effect(() => {
+		if (typeof window === 'undefined') return;
+		const measure = () => {
+			viewport = { vw: window.innerWidth, vh: window.innerHeight };
+		};
+		measure();
+		window.addEventListener('resize', measure);
+		return () => window.removeEventListener('resize', measure);
+	});
+
 	$effect(() => {
 		if (focusRequest > 0) dialogEl?.focus();
 	});
 
 	const box = $derived.by(() => {
-		const vw = typeof window !== 'undefined' ? window.innerWidth : 1200;
-		const vh = typeof window !== 'undefined' ? window.innerHeight : 900;
+		const vw = viewport.vw;
+		const vh = viewport.vh;
 		const width = Math.min(WIDTH, vw - 16);
 		const contentWidth = width - CHROME;
 		// Flip left of the token near the right edge, then keep the left edge
@@ -123,11 +139,11 @@
 		/>
 	{/if}
 	<div class="dialog-scroll">
-		{#if state === 'loading'}
+		{#if status === 'loading'}
 			<p class="msg">Reading inspector…</p>
-		{:else if state === 'error'}
+		{:else if status === 'error'}
 			<p class="msg error">Failed to compute the inspection graph.</p>
-		{:else if state === 'unavailable'}
+		{:else if status === 'unavailable'}
 			<p class="msg">Neighborhood not available for this strategy.</p>
 		{:else if graph}
 			<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
@@ -139,7 +155,7 @@
 			<button
 				class="flip-btn"
 				data-testid="flip-button"
-				disabled={frozen || atHorizon || flipping || state === 'loading' || state === 'error'}
+				disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
 				title="Force a jump to one next token from the active kernel at this position"
 				onclick={() => onflip?.()}
 			>

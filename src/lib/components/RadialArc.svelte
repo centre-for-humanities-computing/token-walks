@@ -1,6 +1,6 @@
 <script lang="ts">
 	import type { NeighborListEntry } from '$lib/workers/trajectory.protocol.js';
-	import { ARC_CHIP_HEIGHT, ARC_CHIP_WIDTH, arcLayout } from './arc-layout.js';
+	import { arcLayout } from './arc-layout.js';
 
 	interface Props {
 		/** The pinned token's display label, at the hub. */
@@ -39,7 +39,10 @@
 		<button
 			type="button"
 			class="arc-entry"
-			style="left: {entry.cx}px; top: {entry.cy}px; width: {ARC_CHIP_WIDTH}px; height: {ARC_CHIP_HEIGHT}px"
+			style:left={`${entry.cx}px`}
+			style:top={`${entry.cy}px`}
+			style:width={`${entry.box.width}px`}
+			style:height={`${entry.box.height}px`}
 			title="{text} · distance {e.dist}"
 			aria-label="Jump to token {text}"
 			onclick={() => onpick?.(e.id)}
@@ -53,6 +56,8 @@
 	.radial-arc {
 		position: relative;
 		width: 100%;
+		/* The band is fixed: only the scrollable remainder may shrink. */
+		flex: none;
 		/* Only the chips take pointer events; the band must not cover the
 		   dialog's close button in its top-right corner. */
 		pointer-events: none;

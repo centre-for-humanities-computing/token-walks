@@ -770,7 +770,7 @@
 			<TokenDialog
 				x={inspector.x}
 				y={inspector.y}
-				state={inspector.status}
+				status={inspector.status}
 				graph={inspector.graph}
 				list={inspector.list}
 				label={displayTokens.tokens[inspector.index] ?? `#${inspector.tokenId}`}

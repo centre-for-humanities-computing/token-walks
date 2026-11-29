@@ -48,8 +48,22 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	const hubText = await arc.locator('.hub').innerText();
 	expect(hubText.replace(/Ġ/g, ' ').trim()).toBe(pinnedLabel);
 
-	// The shelf below still reports the provider's total.
+	// The shelf below still reports the provider's total and never holds more
+	// ranks than its page; the arc shows the same count.
 	await expect(dialog.locator('.neighbor-list .caption')).toContainText('Neighbours (');
+	const stored = await dialog.locator('.neighbor-list .row').count();
+	await expect(entries).toHaveCount(Math.min(8, stored));
+
+	// Every chip stays inside the fixed band; a shrunken band would drop the
+	// lowest ranks over the graph.
+	const outside = await arc.evaluate((band) => {
+		const b = band.getBoundingClientRect();
+		return [...band.querySelectorAll('.arc-entry')].filter((el) => {
+			const r = el.getBoundingClientRect();
+			return r.top < b.top - 1 || r.bottom > b.bottom + 1;
+		}).length;
+	});
+	expect(outside).toBe(0);
 
 	// Every entry is a button named for its token, with the distance in its title.
 	const labels = await entries.evaluateAll((els) => els.map((el) => el.getAttribute('aria-label')));
@@ -80,13 +94,26 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	expect(errors).toEqual([]);
 });
 
-test('radial arc: never shows more ranks than the page holds', async ({ page }) => {
+test('radial arc: re-fits when the window shrinks', async ({ page }) => {
 	await openTrail(page);
 	await pin(page, 1);
 
 	const dialog = page.getByRole('dialog');
-	const rows = dialog.locator('.neighbor-list .row');
-	await expect(rows.first()).toBeVisible({ timeout: TIMEOUT });
-	const stored = await rows.count();
-	await expect(dialog.locator('.radial-arc button.arc-entry')).toHaveCount(Math.min(8, stored));
+	const arc = dialog.locator('.radial-arc');
+	await expect(arc.locator('.arc-entry').first()).toBeVisible({ timeout: TIMEOUT });
+
+	await page.setViewportSize({ width: 1280, height: 460 });
+
+	// The band follows the shorter panel instead of collapsing under its
+	// absolutely positioned chips.
+	await expect
+		.poll(
+			() =>
+				arc.evaluate((band) => {
+					const r = band.getBoundingClientRect();
+					return Math.abs(r.height - parseFloat(band.style.height));
+				}),
+			{ timeout: TIMEOUT },
+		)
+		.toBeLessThanOrEqual(1);
 });
