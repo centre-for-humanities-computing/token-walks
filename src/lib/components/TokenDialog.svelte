@@ -139,6 +139,7 @@
 				width={box.contentWidth}
 				height={Math.max(0, box.maxHeight - CHROME)}
 				{onpick}
+				{onloadmore}
 			/>
 		{/key}
 	{/if}

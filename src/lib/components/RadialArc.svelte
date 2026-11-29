@@ -15,9 +15,11 @@
 		height: number;
 		/** Called with a neighbour's token id when it is jumped to. */
 		onpick?: (id: number) => void;
+		/** Append the next stored page; the window prefetches one ahead. */
+		onloadmore?: () => void;
 	}
 
-	let { label, entries, total, width, height, onpick }: Props = $props();
+	let { label, entries, total, width, height, onpick, onloadmore }: Props = $props();
 
 	/** One wheel notch; a line-mode delta counts as sixteen pixels. */
 	const WHEEL_STEP = 40;
@@ -61,6 +63,15 @@
 		};
 		el.addEventListener('wheel', onWheel, { passive: false });
 		return () => el.removeEventListener('wheel', onWheel);
+	});
+
+	// One window of lookahead: the next page is requested before the window
+	// reaches the loaded tail, so a full rotation never shows a gap. A page
+	// already in flight is dropped by the parent's pending guard, and the
+	// clamp below keeps Next at the loaded tail until it lands.
+	$effect(() => {
+		if (!onloadmore || loaded >= (total ?? loaded)) return;
+		if (start + 2 * layout.entries.length >= loaded) onloadmore();
 	});
 
 	/** The decorative arc through the entry centres, open at the bottom. */

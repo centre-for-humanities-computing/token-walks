@@ -141,16 +141,11 @@ test('radial arc: the window turns by wheel and by the controls', async ({ page 
 	await expect.poll(ids).toEqual(first);
 	await expect(prev).toBeDisabled();
 
-	// The last window ends on the last loaded row, and Next stops there too.
-	const lastRow = dialog.locator('.neighbor-list .row').last();
-	const lastId = (await lastRow.locator('.id').innerText()).replace(/^#/, '');
-	for (let i = 0; i < 40 && (await next.isEnabled()); i++) await next.click();
-	await expect(next).toBeDisabled();
-	await expect(entries.last()).toHaveAttribute('data-token-id', lastId);
-
 	// A rotated entry is an ordinary jump: the hub moves, t-max grows, and the
-	// window starts over at rank 0.
-	await prev.click();
+	// window starts over at rank 0. The far end of the list, where Next stops,
+	// belongs to the full rotation in the neighbour-list spec.
+	for (let i = 0; i < 8; i++) await next.click();
+	await expect(prev).toBeEnabled();
 	const target = (await entries.nth(1).innerText()).trim();
 	const targetId = (await entries.nth(1).getAttribute('data-token-id'))!;
 	await entries.nth(1).click();
