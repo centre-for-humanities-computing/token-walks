@@ -711,6 +711,11 @@ async function handleNeighborsList(
 			limit,
 			makeLabelOf(tok, vocabSize, msg.oovTokens),
 		);
+		// Provider-less pages stay without the field so the graph's flag can
+		// answer for WordNet rows.
+		if (page.hasNeighborhood) {
+			page.frozen = isFrozenToken(tokenId, { vocabSize, oovTokens: msg.oovTokens });
+		}
 
 		const response: TrajectoryWorkerResponse = {
 			kind: 'neighbors-list',

@@ -99,11 +99,13 @@ test('neighbor list: rotation prefetches pages and a jump resets to page 0', asy
 	// the monotonic `listPageRequest` guard in +page.svelte.
 	const before = await windowIds(page);
 	const last = arc.locator('button.arc-entry').last();
-	const target = (await last.innerText()).trim();
+	const targetId = (await last.getAttribute('data-token-id'))!;
 	await last.click();
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	await expect(page.locator('.readout')).toContainText('t = 1 / 1');
-	await expect(arc.locator('.hub')).toHaveText(target);
+	await expect(
+		dialog.getByTestId('chain-strip').locator('.chain-chip[aria-current="step"]'),
+	).toHaveAttribute('data-token-id', targetId);
 	await expect.poll(() => rows.count()).toBeLessThanOrEqual(25);
 	expect(await windowIds(page)).not.toEqual(before);
 

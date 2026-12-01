@@ -53,11 +53,17 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	expect(row0.text).toBe(INPUT);
 	expect(row0.spans).toHaveLength(4);
 
+	// AC5: opening the dialog must not move the prose row.
+	const probe = page.getByTestId('prose-token').nth(1);
+	await probe.scrollIntoViewIfNeeded();
+	const rowBox = (await probe.boundingBox())!;
+
 	// AC3: click pins the inspector at position 1; the chain shows the token.
 	await pin(page, 1);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.locator('svg.neighbor-graph')).toContainText('quick', { timeout: TIMEOUT });
 	await expect(dialog.getByRole('button', { name: 'Close inspector' })).toBeVisible();
+	expect(await probe.boundingBox()).toEqual(rowBox);
 
 	// AC4: a neighbour pick appends one row and follows it.
 	await pick(page);
@@ -76,14 +82,33 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	const row2 = (await readProse(page))!;
 	expect(row2.spans[2]!.text).not.toBe(row1.spans[2]!.text);
 
-	// AC5: undo pops the tail and restores row 1.
+	// AC2: the chain shows the visible column, current chip marked. The
+	// first jump was at position 1, so this position's t=0 and t=1 tokens are
+	// the same and collapse to one chip.
+	const chain = dialog.getByTestId('chain-strip');
+	await expect(chain.locator('.chain-chip')).toHaveCount(2);
+	await expect(chain.locator('.chain-chip').nth(1)).toHaveAttribute(
+		'data-token-id',
+		row2.spans[2]!.tokenId,
+	);
+	await expect(chain.locator('.chain-chip').nth(1)).toHaveAttribute('aria-current', 'step');
+	// The chain is a readout, not a control.
+	await expect(chain.getByRole('button')).toHaveCount(0);
+
+	// AC5: undo pops the tail and restores row 1; the open dialog re-queries
+	// at the restored step, so the chain loses the jumped chip.
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	expect((await readProse(page))!.text).toBe(row1.text);
+	await expect(dialog).toBeVisible();
+	await expect(chain.locator('.chain-chip')).toHaveCount(1);
+	await expect(chain.locator('.chain-chip').nth(0)).toHaveAttribute(
+		'data-token-id',
+		row1.spans[2]!.tokenId,
+	);
 
 	// Scrubbing closes the inspector so the branch point and focus
 	// agree; the next pin belongs to the visible row.
-	await pin(page, 1);
 	await page.getByTestId('time-slider').fill('0');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.locator('.readout')).toContainText('t = 0 / 1');
@@ -113,6 +138,7 @@ test('hand-walk: flip repeats by seed and diffuse steps the whole row', async ({
 	await openTrail(page);
 	await pin(page, 1);
 	const row0 = (await readProse(page))!;
+	const chain = page.getByTestId('chain-strip');
 
 	// Keyboard activation: focus Flip and press Enter.
 	const flipButton = page.getByTestId('flip-button');
@@ -146,6 +172,11 @@ test('hand-walk: flip repeats by seed and diffuse steps the whole row', async ({
 	await expect(page.getByTestId('t-max')).toHaveText('2', { timeout: TIMEOUT });
 	const diffuse = (await readProse(page))!;
 	expect(diffuse.spans).toHaveLength(4);
+	// The chain records changes, not time steps: an unchanged position adds
+	// no chip.
+	await expect(chain.locator('.chain-chip')).toHaveCount(
+		diffuse.spans[1]!.tokenId === flip2.spans[1]!.tokenId ? 2 : 3,
+	);
 
 	// Undo restores the flipped row.
 	await page.getByRole('button', { name: 'Undo' }).click();
@@ -162,25 +193,36 @@ test('hand-walk: each close leaves t-max alone and a keyboard open takes focus',
 	await pin(page, 1);
 	await pick(page);
 	await expect(page.getByTestId('t-max')).toHaveText('1');
+	const row1 = (await readProse(page))!;
+
+	// AC3: the hub's Random jump appends exactly one row and one chain chip.
+	const chain = page.getByTestId('chain-strip');
+	await expect(chain.locator('.chain-chip')).toHaveCount(2);
+	await page.getByTestId('flip-button').click();
+	await expect(page.getByTestId('t-max')).toHaveText('2');
+	const row2 = (await readProse(page))!;
+	await expect(chain.locator('.chain-chip')).toHaveCount(
+		row1.spans[1]!.tokenId === row2.spans[1]!.tokenId ? 2 : 3,
+	);
 
 	// Escape, × and an outside click close without touching the timeline.
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	await pin(page, 1);
 	await page.getByRole('button', { name: 'Close inspector' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	await pin(page, 1);
 	await page.getByRole('heading', { name: 'Token Walks' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	// A pointer open leaves focus on the token; a keyboard open moves it in.
 	await page.getByTestId('prose-token').nth(1).focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('dialog')).toBeFocused();
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 });

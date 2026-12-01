@@ -2,6 +2,7 @@
 	import NeighborGraph from './NeighborGraph.svelte';
 	import NeighborList from './NeighborList.svelte';
 	import RadialArc from './RadialArc.svelte';
+	import ChainStrip, { STRIP_HEIGHT } from './ChainStrip.svelte';
 	import { arcBandHeight, arcRadius } from './arc-layout.js';
 	import type {
 		NeighborGraph as NeighborGraphData,
@@ -18,12 +19,14 @@
 		 * strategy has no neighborhood support.
 		 */
 		status: 'loading' | 'ready' | 'error' | 'unavailable';
-		/** The graph, when `status === 'ready'`. */
+		/** The graph; provider-less strategies draw the trajectory alone. */
 		graph: NeighborGraphData | null;
 		/** The stored-neighbourhood page below the graph, when available. */
 		list?: NeighborListPage | null;
-		/** The pinned token's display label, at the arc's hub. */
-		label: string;
+		/** The visible column's token ids, $x_0, \ldots, x_t$. */
+		column: Int32Array;
+		/** Display labels for `column`, resolved on the main thread. */
+		labels: readonly string[];
 		/** Token id at the focused step; rings and ramps against it. */
 		focusId: number;
 		/** Step the graph was focused on. */
@@ -53,7 +56,8 @@
 		y,
 		status,
 		graph,
-		label,
+		column,
+		labels,
 		focusId,
 		focusStep,
 		frozen = false,
@@ -73,6 +77,8 @@
 	const WIDTH = 380;
 	/** 8 px padding each side plus the 1 px border, when measuring content. */
 	const CHROME = 2 * 8 + 2 * 1;
+	/** Reserved height below the chain for the scrollable status and notes. */
+	const BODY_MIN_HEIGHT = 120;
 
 	let dialogEl: HTMLDivElement | null = null;
 
@@ -107,8 +113,9 @@
 		const left = Math.max(8, flip ? x - width - OFFSET : x + OFFSET);
 		// Flip above the token when the room below is too small; anchor by
 		// `bottom` so the room above caps the scrolled content instead. The
-		// arc band is fixed, so it sets the room the flip must reserve.
-		const minHeight = arcBandHeight(arcRadius(contentWidth)) + 120;
+		// arc band is fixed, so it sets the room the flip must reserve. The
+		// chain strip is fixed too and sits under it.
+		const minHeight = arcBandHeight(arcRadius(contentWidth)) + STRIP_HEIGHT + BODY_MIN_HEIGHT;
 		const flipY = y + OFFSET + minHeight + 8 > vh;
 		const vertical = flipY ? `bottom: ${vh - y + OFFSET}px;` : `top: ${y + OFFSET}px;`;
 		const maxHeight = flipY ? Math.max(0, y - OFFSET - 8) : Math.max(0, vh - y - OFFSET - 8);
@@ -129,50 +136,42 @@
 	bind:this={dialogEl}
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
-	{#if list?.hasNeighborhood && list.entries.length > 0}
-		<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
-		{#key focusId}
-			<RadialArc
-				{label}
-				entries={list.entries}
-				total={list.total}
-				width={box.contentWidth}
-				height={Math.max(0, box.maxHeight - CHROME)}
-				{onpick}
-				{onloadmore}
-			/>
-		{/key}
-	{/if}
+	<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
+	{#key focusId}
+		<RadialArc
+			entries={list?.entries ?? []}
+			total={list?.total ?? 0}
+			width={box.contentWidth}
+			height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
+			disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
+			{onflip}
+			{onpick}
+			{onloadmore}
+		/>
+	{/key}
+	<ChainStrip {column} {labels} />
 	<div class="dialog-scroll">
 		{#if status === 'loading'}
 			<p class="msg">Reading inspector…</p>
 		{:else if status === 'error'}
 			<p class="msg error">Failed to compute the inspection graph.</p>
-		{:else if status === 'unavailable'}
-			<p class="msg">Neighborhood not available for this strategy.</p>
-		{:else if graph}
-			<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
-			{#if list?.hasNeighborhood}
-				<NeighborList page={list} {onpick} {onloadmore} />
+		{:else}
+			{#if graph}
+				<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
+				{#if list?.hasNeighborhood}
+					<NeighborList page={list} {onpick} {onloadmore} />
+				{/if}
+			{/if}
+			{#if status === 'unavailable'}
+				<p class="msg">Neighborhood not available for this strategy.</p>
 			{/if}
 		{/if}
-		<div class="pin-actions">
-			<button
-				class="flip-btn"
-				data-testid="flip-button"
-				disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
-				title="Force a jump to one next token from the active kernel at this position"
-				onclick={() => onflip?.()}
-			>
-				Flip this token
-			</button>
-			{#if epsilon > 0}
-				<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
-			{/if}
-			{#if frozen}
-				<p class="note">This position is frozen, so it cannot be flipped.</p>
-			{/if}
-		</div>
+		{#if epsilon > 0}
+			<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
+		{/if}
+		{#if frozen}
+			<p class="note">This position is frozen, so it cannot be flipped.</p>
+		{/if}
 	</div>
 </div>
 
@@ -240,37 +239,15 @@
 		color: #a33;
 	}
 
-	.pin-actions {
-		margin-top: 6px;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-	}
-
-	.flip-btn {
-		align-self: flex-start;
-		padding: 0.3rem 0.7rem;
-		font-size: 0.8rem;
-		border: 1px solid #bbb;
-		border-radius: 4px;
-		background: #f7f7f7;
-		cursor: pointer;
-	}
-
-	.flip-btn:hover:not(:disabled) {
-		background: #eee;
-	}
-
-	.flip-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
-	}
-
 	.note {
-		margin: 0;
+		margin: 6px 0 0;
 		font-size: 0.7rem;
 		color: #555;
 		font-family: system-ui, sans-serif;
+	}
+
+	.note + .note {
+		margin-top: 4px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {

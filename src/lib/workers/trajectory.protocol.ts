@@ -296,6 +296,12 @@ export interface NeighborListPage {
 	atCap: boolean;
 	/** Whether the strategy has a neighbourhood provider at all. */
 	hasNeighborhood: boolean;
+	/**
+	 * Whether the focused position is frozen for a hand-walk step. Present
+	 * only on pages with a neighbourhood, so a provider-less page can fall
+	 * through to the graph's flag.
+	 */
+	frozen?: boolean;
 }
 
 export interface TrajectoryWorkerNeighborsListResultResponse extends NeighborListPage {

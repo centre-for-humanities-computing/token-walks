@@ -42,13 +42,12 @@
 
 		<p>
 			Click a token to open its inspector, then click a neighbour node to jump: exactly one row is
-			appended, the chosen token replaces that position, and every other token is copied. A random
-			<strong>Flip this token</strong> forces one position to take the active kernel's next-token
-			jump, and <strong>Diffuse one step</strong> samples every unfrozen position in order; both
-			append a row. Scrub the timeline to revisit a row, or undo to pop the last jump. Acting while
-			scrubbed back discards the rows after it. The <strong>strategy</strong> picks which network
-			you walk — embedding neighbours, similar spellings, shared letters, WordNet relations — and
-			the
+			appended, the chosen token replaces that position, and every other token is copied. The hub's
+			<strong>Random jump</strong> forces one position to take the active kernel's next-token jump,
+			and <strong>Diffuse one step</strong> samples every unfrozen position in order; both append a
+			row. Scrub the timeline to revisit a row, or undo to pop the last jump. Acting while scrubbed
+			back discards the rows after it. The <strong>strategy</strong> picks which network you walk —
+			embedding neighbours, similar spellings, shared letters, WordNet relations — and the
 			<strong>schedule</strong> sets the weights the inspector reads. Click a token to open its immediate
 			neighbourhood and every stored neighbour, or switch to the graph view to see the whole network at
 			once. Mixing strategies is where this is heading, not what it does yet. The highlights show you
