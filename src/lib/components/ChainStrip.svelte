@@ -4,6 +4,8 @@
 </script>
 
 <script lang="ts">
+	import { chainSteps } from './chain-steps.js';
+
 	interface Props {
 		/** The visible column's token ids, $x_0, \ldots, x_t$. */
 		column: Int32Array;
@@ -13,13 +15,16 @@
 
 	let { column, labels }: Props = $props();
 
+	const steps = $derived(chainSteps(column, labels));
+
 	let scroller = $state<HTMLDivElement | null>(null);
 	/** True once the chain is scrolled off its oldest chip. */
 	let scrubbed = $state(false);
 
-	// Follow the newest chip whenever the chain grows.
+	// Follow the newest chip whenever the chain grows. Unchanged steps do
+	// not change `steps.length`, so a diffuse that stays put does not scroll.
 	$effect(() => {
-		if (labels.length === 0) return;
+		if (steps.length === 0) return;
 		const el = scroller;
 		if (!el) return;
 		el.scrollLeft = el.scrollWidth;
@@ -38,18 +43,18 @@
 		bind:this={scroller}
 		onscroll={handleScroll}
 	>
-		{#each labels as label, i (i)}
+		{#each steps as step, i (i)}
 			{#if i > 0}
 				<span class="arrow" aria-hidden="true">→</span>
 			{/if}
 			<span
 				class="chain-chip"
-				class:current={i === labels.length - 1}
-				aria-current={i === labels.length - 1 ? 'step' : undefined}
-				data-token-id={column[i]}
-				title={label}
+				class:current={i === steps.length - 1}
+				aria-current={i === steps.length - 1 ? 'step' : undefined}
+				data-token-id={step.id}
+				title={step.label}
 			>
-				{label}
+				{step.label}
 			</span>
 		{/each}
 	</div>
