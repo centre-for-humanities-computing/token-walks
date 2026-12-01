@@ -134,7 +134,7 @@
 	bind:this={dialogEl}
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
-	{#if list?.hasNeighborhood && list.entries.length > 0}
+	{#if list?.hasNeighborhood}
 		<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
 		{#key focusId}
 			<RadialArc

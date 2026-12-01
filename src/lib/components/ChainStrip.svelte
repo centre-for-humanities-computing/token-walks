@@ -33,6 +33,7 @@
 <div class="chain-frame" style="height: {STRIP_HEIGHT}px" data-testid="chain-strip">
 	<div
 		class="chain-strip"
+		role="group"
 		aria-label="Trajectory chain"
 		bind:this={scroller}
 		onscroll={handleScroll}
