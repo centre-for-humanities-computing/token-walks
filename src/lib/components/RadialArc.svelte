@@ -46,7 +46,11 @@
 	/** First rank in the window; rotation is local to this pinned token. */
 	let windowStart = $state(0);
 	const start = $derived(Math.min(windowStart, maxStart));
-	const layout = $derived(arcLayout(loaded, width, height, start));
+	// With no entries the band is just the hub: a compact strip instead of a
+	// full arc, so a provider-less strategy still has its Random jump.
+	const layout = $derived(
+		loaded === 0 ? arcLayout(0, width, 0, 0) : arcLayout(loaded, width, height, start),
+	);
 
 	let bandEl = $state<HTMLDivElement | null>(null);
 	let wheelDelta = 0;
@@ -95,9 +99,11 @@
 </script>
 
 <div class="radial-arc" style="height: {layout.height}px" bind:this={bandEl}>
-	<svg class="arc-line" width={layout.width} height={layout.height} aria-hidden="true">
-		<path d={arcPath} />
-	</svg>
+	{#if loaded > 0}
+		<svg class="arc-line" width={layout.width} height={layout.height} aria-hidden="true">
+			<path d={arcPath} />
+		</svg>
+	{/if}
 	<button
 		type="button"
 		class="hub"
@@ -105,7 +111,7 @@
 		style:left={`${layout.cx}px`}
 		style:top={`${layout.cy}px`}
 		{disabled}
-		title="Flip: sample one next token from the kernel"
+		title="Random jump: sample one next token from the kernel"
 		onclick={() => onflip?.()}
 	>
 		Random jump
@@ -128,22 +134,24 @@
 			{text}
 		</button>
 	{/each}
-	<button
-		type="button"
-		class="arc-turn prev"
-		style:top={`${layout.cy + layout.radius / 2}px`}
-		disabled={start === 0}
-		aria-label="Previous neighbours"
-		onclick={() => turn(-1)}>‹</button
-	>
-	<button
-		type="button"
-		class="arc-turn next"
-		style:top={`${layout.cy + layout.radius / 2}px`}
-		disabled={start >= maxStart}
-		aria-label="Next neighbours"
-		onclick={() => turn(1)}>›</button
-	>
+	{#if loaded > 0}
+		<button
+			type="button"
+			class="arc-turn prev"
+			style:top={`${layout.cy + layout.radius / 2}px`}
+			disabled={start === 0}
+			aria-label="Previous neighbours"
+			onclick={() => turn(-1)}>‹</button
+		>
+		<button
+			type="button"
+			class="arc-turn next"
+			style:top={`${layout.cy + layout.radius / 2}px`}
+			disabled={start >= maxStart}
+			aria-label="Next neighbours"
+			onclick={() => turn(1)}>›</button
+		>
+	{/if}
 </div>
 
 <style>

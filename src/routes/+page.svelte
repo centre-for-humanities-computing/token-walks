@@ -378,8 +378,8 @@
 			.then((graph) => {
 				// Ignore results from a superseded inspector.
 				if (query !== queryId || !inspector) return;
-				// A provider-less strategy stays unavailable even when the
-				// trajectory chain itself could be drawn.
+				// A provider-less strategy keeps the `unavailable` notice while
+				// its trajectory graph is still drawn.
 				const status = inspector.status === 'unavailable' ? 'unavailable' : 'ready';
 				inspector = { ...inspector, status, graph };
 			})

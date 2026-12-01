@@ -19,7 +19,7 @@
 		 * strategy has no neighborhood support.
 		 */
 		status: 'loading' | 'ready' | 'error' | 'unavailable';
-		/** The graph, when `status === 'ready'`. */
+		/** The graph; provider-less strategies draw the trajectory alone. */
 		graph: NeighborGraphData | null;
 		/** The stored-neighbourhood page below the graph, when available. */
 		list?: NeighborListPage | null;
@@ -136,33 +136,34 @@
 	bind:this={dialogEl}
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
-	{#if list?.hasNeighborhood}
-		<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
-		{#key focusId}
-			<RadialArc
-				entries={list.entries}
-				total={list.total}
-				width={box.contentWidth}
-				height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
-				disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
-				{onflip}
-				{onpick}
-				{onloadmore}
-			/>
-		{/key}
-	{/if}
+	<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
+	{#key focusId}
+		<RadialArc
+			entries={list?.entries ?? []}
+			total={list?.total ?? 0}
+			width={box.contentWidth}
+			height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
+			disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
+			{onflip}
+			{onpick}
+			{onloadmore}
+		/>
+	{/key}
 	<ChainStrip {column} {labels} />
 	<div class="dialog-scroll">
 		{#if status === 'loading'}
 			<p class="msg">Reading inspector…</p>
 		{:else if status === 'error'}
 			<p class="msg error">Failed to compute the inspection graph.</p>
-		{:else if status === 'unavailable'}
-			<p class="msg">Neighborhood not available for this strategy.</p>
-		{:else if graph}
-			<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
-			{#if list?.hasNeighborhood}
-				<NeighborList page={list} {onpick} {onloadmore} />
+		{:else}
+			{#if graph}
+				<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
+				{#if list?.hasNeighborhood}
+					<NeighborList page={list} {onpick} {onloadmore} />
+				{/if}
+			{/if}
+			{#if status === 'unavailable'}
+				<p class="msg">Neighborhood not available for this strategy.</p>
 			{/if}
 		{/if}
 		{#if epsilon > 0}

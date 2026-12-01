@@ -47,6 +47,15 @@ describe('arcLayout', () => {
 		expect(arcLayout(3, 380).entries.length).toBe(3);
 	});
 
+	it('reserves a compact hub-only band with no entries', () => {
+		const layout = arcLayout(0, 380, 0);
+		expect(layout.height).toBe(38);
+		expect(layout.radius).toBe(0);
+		expect(layout.cx).toBe(190);
+		expect(layout.cy).toBe(19);
+		expect(layout.entries).toEqual([]);
+	});
+
 	it('sheds ranks when the band is short', () => {
 		const mid = arcLayout(8, 380, 200);
 		expect(mid.radius).toBeCloseTo(108);
