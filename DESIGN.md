@@ -79,11 +79,13 @@ First load opens here with one row: the encoded input at $t = 0$ and no future.
 - The **rendered decaying text takes the centre**, large and readable.
 - **Click a token, then one of the neighbours on its radial arc**, to pin the
   inspector and append one row: the visible chain sits under the arc with the
-  current step marked, its nearest stored neighbours fill an eight-entry arc
-  window that the wheel or the two end controls turn through the whole stored
-  list, and the chosen token replaces that position while every other cell is
-  copied. The hub's **Random jump** samples one next token at the pinned
-  position. Nodes in the
+  current step marked, one chip per actual token change rather than per time
+  step; when the strategy has a stored neighbour list, its nearest entries fill
+  an eight-entry arc window that the wheel or the two end controls turn through
+  the whole list, and the chosen token replaces that position while every other
+  cell is copied. The hub's **Random jump** samples one next token at the pinned
+  position and remains available for strategies without a stored list (the
+  graph then shows the trajectory alone). Nodes in the
   graph below the arc are the same choice. Acting while scrubbed back discards
   the rows after it and branches from there.
 - **Undo** pops the tail row.
