@@ -286,8 +286,6 @@
 		column: Int32Array;
 		/** Display labels for `column`, resolved on the main thread. */
 		labels: string[];
-		/** Whether the focused position is frozen for a hand-walk step. */
-		frozen: boolean;
 	};
 
 	let inspector: InspectorState | null = $state(null);
@@ -343,7 +341,6 @@
 			list: null,
 			column: new Int32Array(0),
 			labels: [],
-			frozen: false,
 		};
 		// A new inspector invalidates any page still in flight.
 		listPageRequest++;
@@ -384,7 +381,7 @@
 				// A provider-less strategy stays unavailable even when the
 				// trajectory chain itself could be drawn.
 				const status = inspector.status === 'unavailable' ? 'unavailable' : 'ready';
-				inspector = { ...inspector, status, graph, frozen: graph.frozen ?? false };
+				inspector = { ...inspector, status, graph };
 			})
 			.catch(() => {
 				if (query !== queryId || !inspector) return;
@@ -801,10 +798,9 @@
 				list={inspector.list}
 				column={inspector.column}
 				labels={inspector.labels}
-				label={displayTokens.tokens[inspector.index] ?? `#${inspector.tokenId}`}
 				focusId={inspector.tokenId}
 				focusStep={inspector.step}
-				frozen={inspector.frozen}
+				frozen={inspector.list?.frozen ?? inspector.graph?.frozen ?? false}
 				focusRequest={dialogFocus}
 				epsilon={activeEpsilon}
 				flipping={trajectoryStore.stepPending}

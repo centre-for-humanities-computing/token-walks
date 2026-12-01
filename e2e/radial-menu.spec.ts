@@ -35,19 +35,20 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	});
 
 	await openTrail(page);
-	const pinnedLabel = (await page.getByTestId('prose-token').nth(1).innerText()).trim();
+	const pinnedId = (await page.getByTestId('prose-token').nth(1).getAttribute('data-token-id'))!;
 	await pin(page, 1);
 
 	const dialog = page.getByRole('dialog');
 	const arc = dialog.locator('.radial-arc');
+	const chain = dialog.getByTestId('chain-strip');
 	await expect(arc).toBeVisible({ timeout: TIMEOUT });
 	const entries = arc.locator('button.arc-entry');
 	await expect(entries).toHaveCount(8);
 
-	// The hub carries the pinned token's label, in the tokenizer's display
-	// form (`Ġ` for GPT-2's leading space) as the shelf rows do.
-	const hubText = await arc.locator('.hub').innerText();
-	expect(hubText.replace(/Ġ/g, ' ').trim()).toBe(pinnedLabel);
+	// The chain marks the pinned token, and the hub is the random jump.
+	const current = chain.locator('.chain-chip[aria-current="step"]');
+	await expect(current).toHaveAttribute('data-token-id', pinnedId);
+	await expect(arc.getByTestId('flip-button')).toHaveText('Random jump');
 
 	// The shelf below still reports the provider's total and never holds more
 	// ranks than its page; the arc shows the same count.
@@ -74,8 +75,9 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	expect(labels.filter((l) => l?.startsWith('Jump to token '))).toHaveLength(8);
 	expect(titles.every((t) => /distance \d+/.test(t))).toBe(true);
 
-	// Tab walks the arc in rank order; Shift+Tab comes back.
+	// Tab walks the arc in rank order; the hub's random jump comes first.
 	await dialog.locator('.close-btn').focus();
+	await page.keyboard.press('Tab');
 	for (let i = 0; i < 8; i++) {
 		await page.keyboard.press('Tab');
 		const name = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
@@ -85,12 +87,12 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	const back = await page.evaluate(() => document.activeElement?.getAttribute('aria-label'));
 	expect(back).toBe(labels[6]);
 
-	// A click appends one row, and the arc re-renders at the new token.
-	const target = labels[1]!.replace(/^Jump to token /, '');
+	// A click appends one row, and the chain re-marks the new token.
+	const targetId = (await entries.nth(1).getAttribute('data-token-id'))!;
 	await entries.nth(1).click();
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	await expect(page.locator('.readout')).toContainText('t = 1 / 1');
-	await expect(arc.locator('.hub')).toHaveText(target);
+	await expect(current).toHaveAttribute('data-token-id', targetId);
 
 	expect(errors).toEqual([]);
 });
@@ -141,17 +143,19 @@ test('radial arc: the window turns by wheel and by the controls', async ({ page 
 	await expect.poll(ids).toEqual(first);
 	await expect(prev).toBeDisabled();
 
-	// A rotated entry is an ordinary jump: the hub moves, t-max grows, and the
-	// window starts over at rank 0. The far end of the list, where Next stops,
-	// belongs to the full rotation in the neighbour-list spec.
+	// A rotated entry is an ordinary jump: the chain marks the new token,
+	// t-max grows, and the window starts over at rank 0. The far end of the
+	// list, where Next stops, belongs to the full rotation in the
+	// neighbour-list spec.
 	for (let i = 0; i < 8; i++) await next.click();
 	await expect(prev).toBeEnabled();
-	const target = (await entries.nth(1).innerText()).trim();
 	const targetId = (await entries.nth(1).getAttribute('data-token-id'))!;
 	await entries.nth(1).click();
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	await expect(page.locator('.readout')).toContainText('t = 1 / 1');
-	await expect(arc.locator('.hub')).toHaveText(target);
+	await expect(
+		dialog.getByTestId('chain-strip').locator('.chain-chip[aria-current="step"]'),
+	).toHaveAttribute('data-token-id', targetId);
 	await expect(prev).toBeDisabled();
 	await expect(entries.first()).not.toHaveAttribute('data-token-id', targetId);
 

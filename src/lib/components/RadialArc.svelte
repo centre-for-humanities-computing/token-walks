@@ -3,8 +3,6 @@
 	import { arcLayout, arcRadius, clampWindowStart, visibleCount } from './arc-layout.js';
 
 	interface Props {
-		/** The pinned token's display label, at the hub. */
-		label: string;
 		/** Stored neighbours, nearest first; the arc draws a window of them. */
 		entries: readonly NeighborListEntry[];
 		/** The provider's count, which can exceed the loaded entries. */
@@ -13,13 +11,26 @@
 		width: number;
 		/** Content height the fixed band may use. */
 		height: number;
+		/** Force a jump to one next token from the kernel at this position. */
+		onflip?: () => void;
+		/** True when the hub's random jump cannot run. */
+		disabled?: boolean;
 		/** Called with a neighbour's token id when it is jumped to. */
 		onpick?: (id: number) => void;
 		/** Append the next stored page; the window prefetches one ahead. */
 		onloadmore?: () => void;
 	}
 
-	let { label, entries, total, width, height, onpick, onloadmore }: Props = $props();
+	let {
+		entries,
+		total,
+		width,
+		height,
+		onflip,
+		disabled = false,
+		onpick,
+		onloadmore,
+	}: Props = $props();
 
 	/** One wheel notch; a line-mode delta counts as sixteen pixels. */
 	const WHEEL_STEP = 40;
@@ -87,7 +98,18 @@
 	<svg class="arc-line" width={layout.width} height={layout.height} aria-hidden="true">
 		<path d={arcPath} />
 	</svg>
-	<p class="hub" style="left: {layout.cx}px; top: {layout.cy}px">{label}</p>
+	<button
+		type="button"
+		class="hub"
+		data-testid="flip-button"
+		style:left={`${layout.cx}px`}
+		style:top={`${layout.cy}px`}
+		{disabled}
+		title="Flip: sample one next token from the kernel"
+		onclick={() => onflip?.()}
+	>
+		Random jump
+	</button>
 	{#each layout.entries as entry (entry.index)}
 		{@const e = entries[entry.index]!}
 		{@const text = e.label || `#${e.id}`}
@@ -154,12 +176,25 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		padding: 2px 6px;
+		border: 1px solid #cbbf9d;
 		border-radius: 3px;
-		background: #fff;
+		background: #fffdf6;
 		font:
 			600 0.8rem/1.2 system-ui,
 			sans-serif;
-		color: #333;
+		color: #4a3f27;
+		cursor: pointer;
+	}
+
+	.hub:hover:not(:disabled),
+	.hub:focus-visible {
+		background: #f5edd8;
+		border-color: #b8963f;
+	}
+
+	.hub:disabled {
+		opacity: 0.5;
+		cursor: not-allowed;
 	}
 
 	.arc-entry {
@@ -178,6 +213,9 @@
 		text-overflow: ellipsis;
 		white-space: nowrap;
 		cursor: pointer;
+		transition:
+			left 120ms ease-out,
+			top 120ms ease-out;
 	}
 
 	.arc-entry:hover,
@@ -220,5 +258,11 @@
 	.arc-turn:disabled {
 		opacity: 0.35;
 		cursor: not-allowed;
+	}
+
+	@media (prefers-reduced-motion: reduce) {
+		.arc-entry {
+			transition: none;
+		}
 	}
 </style>

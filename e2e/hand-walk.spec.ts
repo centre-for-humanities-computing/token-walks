@@ -186,24 +186,31 @@ test('hand-walk: each close leaves t-max alone and a keyboard open takes focus',
 	await pick(page);
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 
+	// AC3: the hub's Random jump appends exactly one row and one chain chip.
+	const chain = page.getByTestId('chain-strip');
+	await expect(chain.locator('.chain-chip')).toHaveCount(2);
+	await page.getByTestId('flip-button').click();
+	await expect(page.getByTestId('t-max')).toHaveText('2');
+	await expect(chain.locator('.chain-chip')).toHaveCount(3);
+
 	// Escape, × and an outside click close without touching the timeline.
 	await page.keyboard.press('Escape');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	await pin(page, 1);
 	await page.getByRole('button', { name: 'Close inspector' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	await pin(page, 1);
 	await page.getByRole('heading', { name: 'Token Walks' }).click();
 	await expect(page.getByRole('dialog')).toHaveCount(0);
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 
 	// A pointer open leaves focus on the token; a keyboard open moves it in.
 	await page.getByTestId('prose-token').nth(1).focus();
 	await page.keyboard.press('Enter');
 	await expect(page.getByRole('dialog')).toBeFocused();
-	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.getByTestId('t-max')).toHaveText('2');
 });

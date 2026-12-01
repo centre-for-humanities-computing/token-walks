@@ -27,8 +27,6 @@
 		column: Int32Array;
 		/** Display labels for `column`, resolved on the main thread. */
 		labels: readonly string[];
-		/** The pinned token's display label, at the arc's hub. */
-		label: string;
 		/** Token id at the focused step; rings and ramps against it. */
 		focusId: number;
 		/** Step the graph was focused on. */
@@ -60,7 +58,6 @@
 		graph,
 		column,
 		labels,
-		label,
 		focusId,
 		focusStep,
 		frozen = false,
@@ -141,11 +138,12 @@
 		<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
 		{#key focusId}
 			<RadialArc
-				{label}
 				entries={list.entries}
 				total={list.total}
 				width={box.contentWidth}
 				height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
+				disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
+				{onflip}
 				{onpick}
 				{onloadmore}
 			/>
@@ -166,15 +164,6 @@
 			{/if}
 		{/if}
 		<div class="pin-actions">
-			<button
-				class="flip-btn"
-				data-testid="flip-button"
-				disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
-				title="Force a jump to one next token from the active kernel at this position"
-				onclick={() => onflip?.()}
-			>
-				Flip this token
-			</button>
 			{#if epsilon > 0}
 				<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
 			{/if}
@@ -254,25 +243,6 @@
 		display: flex;
 		flex-direction: column;
 		gap: 4px;
-	}
-
-	.flip-btn {
-		align-self: flex-start;
-		padding: 0.3rem 0.7rem;
-		font-size: 0.8rem;
-		border: 1px solid #bbb;
-		border-radius: 4px;
-		background: #f7f7f7;
-		cursor: pointer;
-	}
-
-	.flip-btn:hover:not(:disabled) {
-		background: #eee;
-	}
-
-	.flip-btn:disabled {
-		opacity: 0.5;
-		cursor: not-allowed;
 	}
 
 	.note {
