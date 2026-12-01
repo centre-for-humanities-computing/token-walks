@@ -1,5 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { ARC_SPAN, ARC_START, arcLayout, arcRadius, fitCount } from './arc-layout.js';
+import {
+	ARC_SPAN,
+	ARC_START,
+	arcLayout,
+	arcRadius,
+	clampWindowStart,
+	fitCount,
+	visibleCount,
+} from './arc-layout.js';
 import type { ArcBox } from './arc-layout.js';
 
 function overlaps(a: ArcBox, b: ArcBox): boolean {
@@ -56,6 +64,31 @@ describe('arcLayout', () => {
 		expect(fitCount(8, 75)).toBe(4);
 		expect(fitCount(8, 20)).toBe(1);
 		expect(fitCount(3, 150)).toBe(3);
+	});
+
+	it('draws as many entries as it has room for, and no more', () => {
+		expect(visibleCount(25, 150)).toBe(8);
+		expect(visibleCount(3, 150)).toBe(3);
+		expect(visibleCount(8, 108)).toBe(6);
+		expect(visibleCount(0, 150)).toBe(0);
+		expect(arcLayout(25, 380, 200).entries.length).toBe(visibleCount(25, 108));
+	});
+
+	it('clamps a window start between the first rank and the loaded tail', () => {
+		expect(clampWindowStart(-2, 25, 150)).toBe(0);
+		expect(clampWindowStart(3, 25, 150)).toBe(3);
+		expect(clampWindowStart(30, 25, 150)).toBe(17);
+		expect(clampWindowStart(5, 3, 150)).toBe(0);
+		expect(clampWindowStart(4, 0, 150)).toBe(0);
+	});
+
+	it('draws the window starting at the requested rank', () => {
+		const ranks = (start: number) =>
+			arcLayout(25, 380, Infinity, start).entries.map((e) => e.index);
+		expect(ranks(0)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+		expect(ranks(5)).toEqual([5, 6, 7, 8, 9, 10, 11, 12]);
+		// Past the tail the window backs up to end on the last entry.
+		expect(ranks(40)).toEqual([17, 18, 19, 20, 21, 22, 23, 24]);
 	});
 
 	it('prints the eight-entry geometry table and keeps every box apart', () => {

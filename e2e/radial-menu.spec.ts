@@ -1,6 +1,7 @@
 // The pinned token's radial arc: the hub label, eight labelled entries on an
-// open 240° arc, Tab order, and a click that jumps and re-renders at the new
-// token. The shelf below keeps its own caption and rows.
+// open 240° arc, Tab order, a window that turns by wheel and by the two
+// controls, and a click that jumps and re-renders at the new token. The shelf
+// below keeps its own caption and rows.
 import { expect, test, type Page } from '@playwright/test';
 
 const TIMEOUT = 120_000;
@@ -90,6 +91,69 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	await expect(page.locator('.readout')).toContainText('t = 1 / 1');
 	await expect(arc.locator('.hub')).toHaveText(target);
+
+	expect(errors).toEqual([]);
+});
+
+test('radial arc: the window turns by wheel and by the controls', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	page.on('console', (m) => {
+		if (m.type() === 'error') errors.push(m.text());
+	});
+
+	await openTrail(page);
+	await pin(page, 1);
+
+	const dialog = page.getByRole('dialog');
+	const arc = dialog.locator('.radial-arc');
+	const entries = arc.locator('button.arc-entry');
+	await expect(entries).toHaveCount(8, { timeout: TIMEOUT });
+
+	const ids = () => entries.evaluateAll((els) => els.map((el) => el.getAttribute('data-token-id')));
+	const prev = arc.getByRole('button', { name: 'Previous neighbours' });
+	const next = arc.getByRole('button', { name: 'Next neighbours' });
+	await expect(prev).toBeDisabled();
+	await expect(next).toBeEnabled();
+
+	// One wheel notch turns the window by one entry and scrolls nothing.
+	const first = await ids();
+	const pageScroll = await page.evaluate(() => window.scrollY);
+	const panel = dialog.locator('.dialog-scroll');
+	const panelScroll = await panel.evaluate((el) => el.scrollTop);
+	await arc.hover();
+	await page.mouse.wheel(0, 120);
+
+	await expect.poll(ids).not.toEqual(first);
+	const turned = await ids();
+	expect(turned.slice(0, 7)).toEqual(first.slice(1));
+	expect(turned[7]).not.toBe(first[7]);
+	expect(await page.evaluate(() => window.scrollY)).toBe(pageScroll);
+	expect(await panel.evaluate((el) => el.scrollTop)).toBe(panelScroll);
+
+	// Next steps forward; Previous steps back to the first window and stops.
+	await next.click();
+	await expect.poll(async () => (await ids())[0]).toBe(turned[1]);
+	expect((await ids()).slice(0, 7)).toEqual(turned.slice(1));
+	await expect(prev).toBeEnabled();
+	await prev.click();
+	await prev.click();
+	await expect.poll(ids).toEqual(first);
+	await expect(prev).toBeDisabled();
+
+	// A rotated entry is an ordinary jump: the hub moves, t-max grows, and the
+	// window starts over at rank 0. The far end of the list, where Next stops,
+	// belongs to the full rotation in the neighbour-list spec.
+	for (let i = 0; i < 8; i++) await next.click();
+	await expect(prev).toBeEnabled();
+	const target = (await entries.nth(1).innerText()).trim();
+	const targetId = (await entries.nth(1).getAttribute('data-token-id'))!;
+	await entries.nth(1).click();
+	await expect(page.getByTestId('t-max')).toHaveText('1');
+	await expect(page.locator('.readout')).toContainText('t = 1 / 1');
+	await expect(arc.locator('.hub')).toHaveText(target);
+	await expect(prev).toBeDisabled();
+	await expect(entries.first()).not.toHaveAttribute('data-token-id', targetId);
 
 	expect(errors).toEqual([]);
 });

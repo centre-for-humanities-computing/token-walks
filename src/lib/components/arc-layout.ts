@@ -10,6 +10,9 @@
  *
  * Label boxes are a fixed size, so adjacent entries meet when the radius
  * shrinks: their centre distance is $2r \sin(120^\circ / (n - 1))$.
+ *
+ * The arc draws a window of $\min(\text{count}, 8)$ entries starting at a
+ * rank; the geometry depends on the window size, not on the stored count.
  */
 
 export const ARC_SPAN = 240;
@@ -79,12 +82,32 @@ export function fitCount(count: number, radius: number): number {
 	return Math.min(count, 1);
 }
 
+/** Entries the arc can show for `count` stored at this radius. */
+export function visibleCount(count: number, radius: number): number {
+	return Math.min(count, ARC_MAX_ENTRIES, fitCount(count, radius));
+}
+
+/**
+ * Largest window start that still fills the arc: the window ends on the last
+ * stored entry rather than past it, and never starts before rank 0.
+ */
+export function clampWindowStart(start: number, count: number, radius: number): number {
+	return Math.max(0, Math.min(start, count - visibleCount(count, radius)));
+}
+
 const rad = (deg: number) => (deg * Math.PI) / 180;
 
-export function arcLayout(count: number, width: number, panelHeight = Infinity): ArcLayout {
+export function arcLayout(
+	count: number,
+	width: number,
+	panelHeight = Infinity,
+	start = 0,
+): ArcLayout {
 	const radius = arcRadius(width, panelHeight);
 	const height = arcBandHeight(radius);
-	const shown = Math.min(count, ARC_MAX_ENTRIES, fitCount(count, radius));
+	const shown = visibleCount(count, radius);
+	// The layout is pure: a stale `start` from a longer list is clamped here.
+	const first = clampWindowStart(start, count, radius);
 	const cx = width / 2;
 	const cy = ARC_MARGIN + radius + ARC_CHIP_HEIGHT / 2;
 	const entries: ArcEntry[] = [];
@@ -94,7 +117,7 @@ export function arcLayout(count: number, width: number, panelHeight = Infinity):
 		const ex = cx + radius * Math.sin(rad(angle));
 		const ey = cy - radius * Math.cos(rad(angle));
 		entries.push({
-			index: i,
+			index: first + i,
 			angle,
 			cx: ex,
 			cy: ey,
