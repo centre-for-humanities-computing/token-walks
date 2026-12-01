@@ -26,7 +26,7 @@
 	});
 
 	function handleScroll(): void {
-		scrubbed = scroller ? scroller.scrollLeft > 0 : false;
+		scrubbed = (scroller?.scrollLeft ?? 0) > 0;
 	}
 </script>
 

@@ -77,6 +77,8 @@
 	const WIDTH = 380;
 	/** 8 px padding each side plus the 1 px border, when measuring content. */
 	const CHROME = 2 * 8 + 2 * 1;
+	/** Reserved height below the chain for the scrollable status and notes. */
+	const BODY_MIN_HEIGHT = 120;
 
 	let dialogEl: HTMLDivElement | null = null;
 
@@ -113,7 +115,7 @@
 		// `bottom` so the room above caps the scrolled content instead. The
 		// arc band is fixed, so it sets the room the flip must reserve. The
 		// chain strip is fixed too and sits under it.
-		const minHeight = arcBandHeight(arcRadius(contentWidth)) + STRIP_HEIGHT + 120;
+		const minHeight = arcBandHeight(arcRadius(contentWidth)) + STRIP_HEIGHT + BODY_MIN_HEIGHT;
 		const flipY = y + OFFSET + minHeight + 8 > vh;
 		const vertical = flipY ? `bottom: ${vh - y + OFFSET}px;` : `top: ${y + OFFSET}px;`;
 		const maxHeight = flipY ? Math.max(0, y - OFFSET - 8) : Math.max(0, vh - y - OFFSET - 8);
@@ -163,14 +165,12 @@
 				<NeighborList page={list} {onpick} {onloadmore} />
 			{/if}
 		{/if}
-		<div class="pin-actions">
-			{#if epsilon > 0}
-				<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
-			{/if}
-			{#if frozen}
-				<p class="note">This position is frozen, so it cannot be flipped.</p>
-			{/if}
-		</div>
+		{#if epsilon > 0}
+			<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
+		{/if}
+		{#if frozen}
+			<p class="note">This position is frozen, so it cannot be flipped.</p>
+		{/if}
 	</div>
 </div>
 
@@ -238,18 +238,15 @@
 		color: #a33;
 	}
 
-	.pin-actions {
-		margin-top: 6px;
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-	}
-
 	.note {
-		margin: 0;
+		margin: 6px 0 0;
 		font-size: 0.7rem;
 		color: #555;
 		font-family: system-ui, sans-serif;
+	}
+
+	.note + .note {
+		margin-top: 4px;
 	}
 
 	@media (prefers-reduced-motion: reduce) {
