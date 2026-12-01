@@ -84,10 +84,8 @@ First load opens here with one row: the encoded input at $t = 0$ and no future.
   an eight-entry arc window that the wheel or the two end controls turn through
   the whole list, and the chosen token replaces that position while every other
   cell is copied. The hub's **Random jump** samples one next token at the pinned
-  position and remains available for strategies without a stored list (the
-  graph then shows the trajectory alone). Nodes in the
-  graph below the arc are the same choice. Acting while scrubbed back discards
-  the rows after it and branches from there.
+  position and remains available for strategies without a stored list. Acting
+  while scrubbed back discards the rows after it and branches from there.
 - **Undo** pops the tail row.
 - The **timeline** sits directly beneath the text (see §5).
 - A compact **status line** (token count, current $t$, changed-this-step
