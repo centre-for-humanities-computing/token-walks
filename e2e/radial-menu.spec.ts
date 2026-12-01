@@ -57,7 +57,7 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	await expect(entries).toHaveCount(Math.min(8, stored));
 
 	// Every chip stays inside the fixed band; a shrunken band would drop the
-	// lowest ranks over the graph.
+	// lowest ranks.
 	const outside = await arc.evaluate((band) => {
 		const b = band.getBoundingClientRect();
 		return [...band.querySelectorAll('.arc-entry')].filter((el) => {

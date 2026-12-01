@@ -30,12 +30,12 @@ async function pin(page: Page, index: number): Promise<void> {
 	await expect(page.getByRole('dialog')).toBeVisible({ timeout: TIMEOUT });
 }
 
-/** Jump to the first neighbour node in the inspector. */
+/** Jump to the first arc entry in the inspector. */
 async function pick(page: Page): Promise<void> {
 	const dialog = page.getByRole('dialog');
-	const node = dialog.locator('g.node.neighbor[role="button"]').first();
-	await expect(node).toBeVisible({ timeout: TIMEOUT });
-	await node.locator('circle').click();
+	const entry = dialog.locator('button.arc-entry').first();
+	await expect(entry).toBeVisible({ timeout: TIMEOUT });
+	await entry.click();
 	await expect(dialog).toBeVisible();
 }
 
@@ -61,9 +61,7 @@ test('neighbor list: rotation prefetches pages and a jump resets to page 0', asy
 	await expect(rows.first()).toBeVisible({ timeout: TIMEOUT });
 	await expect(caption).toContainText('Neighbours (');
 
-	// The graph keeps its top-eight overview while the list reaches further.
-	const graphNodes = await dialog.locator('g.node.neighbor').count();
-	expect(graphNodes).toBeLessThanOrEqual(8);
+	// The list reaches further than the visible arc window.
 	const total = Number((await caption.innerText()).match(/\((\d+)\)/)![1]);
 	expect(total).toBeGreaterThan(VISIBLE);
 	const firstPage = await rows.count();
