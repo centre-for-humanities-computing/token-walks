@@ -53,11 +53,17 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	expect(row0.text).toBe(INPUT);
 	expect(row0.spans).toHaveLength(4);
 
+	// AC5: opening the dialog must not move the prose row.
+	const probe = page.getByTestId('prose-token').nth(1);
+	await probe.scrollIntoViewIfNeeded();
+	const rowBox = (await probe.boundingBox())!;
+
 	// AC3: click pins the inspector at position 1; the chain shows the token.
 	await pin(page, 1);
 	const dialog = page.getByRole('dialog');
 	await expect(dialog.locator('svg.neighbor-graph')).toContainText('quick', { timeout: TIMEOUT });
 	await expect(dialog.getByRole('button', { name: 'Close inspector' })).toBeVisible();
+	expect(await probe.boundingBox()).toEqual(rowBox);
 
 	// AC4: a neighbour pick appends one row and follows it.
 	await pick(page);
@@ -76,14 +82,31 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	const row2 = (await readProse(page))!;
 	expect(row2.spans[2]!.text).not.toBe(row1.spans[2]!.text);
 
-	// AC5: undo pops the tail and restores row 1.
+	// AC2: the chain shows the visible column, current chip marked.
+	const chain = dialog.getByTestId('chain-strip');
+	await expect(chain.locator('.chain-chip')).toHaveCount(3);
+	await expect(chain.locator('.chain-chip').nth(2)).toHaveAttribute(
+		'data-token-id',
+		row2.spans[2]!.tokenId,
+	);
+	await expect(chain.locator('.chain-chip').nth(2)).toHaveAttribute('aria-current', 'step');
+	// The chain is a readout, not a control.
+	await expect(chain.getByRole('button')).toHaveCount(0);
+
+	// AC5: undo pops the tail and restores row 1; the open dialog re-queries
+	// at the restored step, so the chain loses the jumped chip.
 	await page.getByRole('button', { name: 'Undo' }).click();
 	await expect(page.getByTestId('t-max')).toHaveText('1');
 	expect((await readProse(page))!.text).toBe(row1.text);
+	await expect(dialog).toBeVisible();
+	await expect(chain.locator('.chain-chip')).toHaveCount(2);
+	await expect(chain.locator('.chain-chip').nth(1)).toHaveAttribute(
+		'data-token-id',
+		row1.spans[2]!.tokenId,
+	);
 
 	// Scrubbing closes the inspector so the branch point and focus
 	// agree; the next pin belongs to the visible row.
-	await pin(page, 1);
 	await page.getByTestId('time-slider').fill('0');
 	await expect(page.getByRole('dialog')).toHaveCount(0);
 	await expect(page.locator('.readout')).toContainText('t = 0 / 1');

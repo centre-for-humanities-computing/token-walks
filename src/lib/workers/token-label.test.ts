@@ -1,8 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { tokenLabel } from './token-label.js';
+import { chainLabel, tokenLabel } from './token-label.js';
 import type { Tokenizer } from '../tokenizers/types.js';
 
-function makeTokenizer(vocabSize: number, oovTokens?: readonly string[]): Tokenizer {
+function makeTokenizer(
+	vocabSize: number,
+	oovTokens?: readonly string[],
+	decode: (ids: Int32Array) => string = () => '',
+	wordPiece = false,
+): Tokenizer {
 	return {
 		info: {
 			id: 'test',
@@ -10,12 +15,12 @@ function makeTokenizer(vocabSize: number, oovTokens?: readonly string[]): Tokeni
 			description: 'Test tokenizer',
 			plainName: 'Test',
 			gloss: 'Test',
-			wordPiece: false,
+			wordPiece,
 			tooltip: { text: '' },
 		},
 		vocabSize,
 		encode: () => ({ ids: new Int32Array(0), vocabSize }),
-		decode: () => '',
+		decode,
 		idsToTokens: (ids) => Array.from(ids, (id) => `tok${id}`),
 		...(oovTokens ? { oovTokens } : {}),
 	};
@@ -43,5 +48,28 @@ describe('tokenLabel', () => {
 	it('falls back to #id for an HF tokenizer with no OOV table', () => {
 		const hf = makeTokenizer(3);
 		expect(tokenLabel(hf, 3, 4)).toBe('#3');
+	});
+});
+
+describe('chainLabel', () => {
+	it('trims the leading space a single-id decode keeps', () => {
+		const tok = makeTokenizer(3, undefined, () => ' quick');
+		expect(chainLabel(tok, 2, 5)).toBe('quick');
+	});
+
+	it('strips a WordPiece continuation prefix', () => {
+		const tok = makeTokenizer(3, undefined, () => '##ing', true);
+		expect(chainLabel(tok, 2, 5)).toBe('ing');
+	});
+
+	it('falls back to tokenLabel for the mask and OOV ids', () => {
+		const tok = makeTokenizer(3, ['<oov0>'], () => 'unused');
+		expect(chainLabel(tok, 5, 5, tok.oovTokens)).toBe('[MASK]');
+		expect(chainLabel(tok, 3, 5, tok.oovTokens)).toBe('<oov0>');
+	});
+
+	it('falls back to tokenLabel when the decode is empty', () => {
+		const tok = makeTokenizer(3);
+		expect(chainLabel(tok, 2, 5)).toBe('tok2');
 	});
 });

@@ -2,6 +2,7 @@
 	import NeighborGraph from './NeighborGraph.svelte';
 	import NeighborList from './NeighborList.svelte';
 	import RadialArc from './RadialArc.svelte';
+	import ChainStrip, { STRIP_HEIGHT } from './ChainStrip.svelte';
 	import { arcBandHeight, arcRadius } from './arc-layout.js';
 	import type {
 		NeighborGraph as NeighborGraphData,
@@ -22,6 +23,10 @@
 		graph: NeighborGraphData | null;
 		/** The stored-neighbourhood page below the graph, when available. */
 		list?: NeighborListPage | null;
+		/** The visible column's token ids, $x_0, \ldots, x_t$. */
+		column: Int32Array;
+		/** Display labels for `column`, resolved on the main thread. */
+		labels: readonly string[];
 		/** The pinned token's display label, at the arc's hub. */
 		label: string;
 		/** Token id at the focused step; rings and ramps against it. */
@@ -53,6 +58,8 @@
 		y,
 		status,
 		graph,
+		column,
+		labels,
 		label,
 		focusId,
 		focusStep,
@@ -107,8 +114,9 @@
 		const left = Math.max(8, flip ? x - width - OFFSET : x + OFFSET);
 		// Flip above the token when the room below is too small; anchor by
 		// `bottom` so the room above caps the scrolled content instead. The
-		// arc band is fixed, so it sets the room the flip must reserve.
-		const minHeight = arcBandHeight(arcRadius(contentWidth)) + 120;
+		// arc band is fixed, so it sets the room the flip must reserve. The
+		// chain strip is fixed too and sits under it.
+		const minHeight = arcBandHeight(arcRadius(contentWidth)) + STRIP_HEIGHT + 120;
 		const flipY = y + OFFSET + minHeight + 8 > vh;
 		const vertical = flipY ? `bottom: ${vh - y + OFFSET}px;` : `top: ${y + OFFSET}px;`;
 		const maxHeight = flipY ? Math.max(0, y - OFFSET - 8) : Math.max(0, vh - y - OFFSET - 8);
@@ -137,12 +145,13 @@
 				entries={list.entries}
 				total={list.total}
 				width={box.contentWidth}
-				height={Math.max(0, box.maxHeight - CHROME)}
+				height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
 				{onpick}
 				{onloadmore}
 			/>
 		{/key}
 	{/if}
+	<ChainStrip {column} {labels} />
 	<div class="dialog-scroll">
 		{#if status === 'loading'}
 			<p class="msg">Reading inspector…</p>

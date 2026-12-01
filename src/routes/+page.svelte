@@ -35,6 +35,7 @@
 	import TokenDialog from '$lib/components/TokenDialog.svelte';
 	import { inspectionStore } from '$lib/stores/inspection.svelte.js';
 	import { hashIds } from '$lib/engine/trajectory-cache.js';
+	import { chainLabel } from '$lib/workers/token-label.js';
 	import { NEIGHBOR_LIST_PAGE_SIZE } from '$lib/strategies/neighbor-list.js';
 	import type { NeighborGraph, NeighborListPage } from '$lib/workers/trajectory.protocol.js';
 
@@ -281,6 +282,10 @@
 		graph: NeighborGraph | null;
 		/** The focused token's stored-neighbourhood page (distance order). */
 		list: NeighborListPage | null;
+		/** The visible column's ids, $x_0, \ldots, x_t$, for the chain strip. */
+		column: Int32Array;
+		/** Display labels for `column`, resolved on the main thread. */
+		labels: string[];
 		/** Whether the focused position is frozen for a hand-walk step. */
 		frozen: boolean;
 	};
@@ -336,6 +341,8 @@
 			status: 'loading',
 			graph: null,
 			list: null,
+			column: new Int32Array(0),
+			labels: [],
 			frozen: false,
 		};
 		// A new inspector invalidates any page still in flight.
@@ -347,10 +354,14 @@
 		const L = traj.length;
 		const column = new Int32Array(step + 1);
 		for (let s = 0; s <= step; s++) column[s] = traj.rows[s * L + index]!;
+		const vocabSize = trajectoryStore.vocabSize;
+		const labels = Array.from(column, (id) => chainLabel(tok, id, vocabSize, tok.oovTokens));
 		// Schedule $\beta$ values for the steps taken so far.
 		const schedule = scheduleStore.instance;
 		const betas = new Float32Array(step);
 		for (let s = 0; s < step; s++) betas[s] = schedule ? schedule.beta(s) : 0;
+
+		inspector = { ...inspector, column, labels };
 
 		const query = ++queryId;
 		trajectoryStore
@@ -501,15 +512,30 @@
 	}
 
 	/**
+	 * Undo the trail's tail. An open inspector re-queries at the restored
+	 * step so the chain keeps showing the visible column; without one the
+	 * dialog is not involved.
+	 */
+	function handleUndo(): void {
+		if (!trajectoryStore.undo()) return;
+		if (!inspector) return;
+		const index = inspector.index;
+		const tokenId = trajectoryStore.trajectory?.tokensAt(trajectoryStore.t)[index];
+		if (tokenId === undefined) return;
+		queryInspector(tokenId, index, inspector.x, inspector.y, trajectoryStore.t);
+	}
+
+	/**
 	 * Close on a pointer-down outside the dialog. Token targets and Diffuse
 	 * are exempt: a token click replaces the dialog in one gesture, and
-	 * Diffuse re-queries it at the new step.
+	 * Diffuse re-queries it at the new step. Undo is exempt too: it
+	 * re-queries the open dialog at the restored step.
 	 */
 	function handleOutsidePointerDown(e: PointerEvent): void {
 		if (!inspector) return;
 		const target = e.target as HTMLElement;
 		const exempt = target.closest(
-			'.token-dialog, [data-inspect-target], [data-testid="diffuse-button"]',
+			'.token-dialog, [data-inspect-target], [data-testid="diffuse-button"], [data-testid="undo-button"]',
 		);
 		if (!exempt) closeInspector();
 	}
@@ -773,6 +799,8 @@
 				status={inspector.status}
 				graph={inspector.graph}
 				list={inspector.list}
+				column={inspector.column}
+				labels={inspector.labels}
 				label={displayTokens.tokens[inspector.index] ?? `#${inspector.tokenId}`}
 				focusId={inspector.tokenId}
 				focusStep={inspector.step}
@@ -798,10 +826,9 @@
 
 		<button
 			class="undo-btn"
+			data-testid="undo-button"
 			disabled={maxStep === 0 || trajectoryStore.t !== maxStep}
-			onclick={() => {
-				if (trajectoryStore.undo()) closeInspector();
-			}}
+			onclick={handleUndo}
 		>
 			Undo
 		</button>
