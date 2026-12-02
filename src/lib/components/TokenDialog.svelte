@@ -1,5 +1,4 @@
 <script lang="ts">
-	import NeighborList from './NeighborList.svelte';
 	import RadialArc from './RadialArc.svelte';
 	import ChainStrip, { STRIP_HEIGHT } from './ChainStrip.svelte';
 	import { arcBandHeight, arcRadius } from './arc-layout.js';
@@ -136,9 +135,7 @@
 	<div class="dialog-scroll">
 		{#if list === null}
 			<p class="msg">Reading inspector…</p>
-		{:else if list.hasNeighborhood}
-			<NeighborList page={list} {onpick} {onloadmore} />
-		{:else}
+		{:else if !list.hasNeighborhood}
 			<p class="msg">Neighborhood not available for this strategy.</p>
 		{/if}
 		{#if epsilon > 0}

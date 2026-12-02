@@ -288,7 +288,7 @@
 	let queryId = 0;
 	/** Bumped on a keyboard open to move focus into the dialog. */
 	let dialogFocus = $state(0);
-	/** True while a "Load more" page is in flight; ignores extra clicks. */
+	/** True while the next page is in flight; ignores extra prefetches. */
 	let listPagePending = false;
 	/** Monotonic id to drop a page that a newer inspector superseded. */
 	let listPageRequest = 0;
@@ -441,7 +441,7 @@
 	 * Append the next page of the focused token's stored neighbourhood.
 	 * A jump re-queries the inspector, which starts the new token at page 0.
 	 */
-	function loadMoreNeighborList(): void {
+	function loadMoreNeighborPage(): void {
 		const list = inspector?.list;
 		if (!inspector || !list || listPagePending || list.entries.length >= list.total) return;
 		const query = queryId;
@@ -763,7 +763,7 @@
 				onflip={handleFlip}
 				onclose={closeInspector}
 				onpick={handleNeighborPick}
-				onloadmore={loadMoreNeighborList}
+				onloadmore={loadMoreNeighborPage}
 			/>
 		{/if}
 
