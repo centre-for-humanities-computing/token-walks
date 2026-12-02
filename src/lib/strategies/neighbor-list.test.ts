@@ -73,9 +73,9 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 	const table = createWordNetTable(fixtureBundle(edges), fixtureWords);
 	const provider = createWordNetListProvider(table);
 
-	it('keeps bundle order and names the sampled edge', () => {
+	it('keeps the first edge per target and leaves sampling untouched', () => {
 		const page = buildNeighborListPage(provider, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf);
-		expect(page.total).toBe(4);
+		expect(page.total).toBe(3);
 		expect(page.hasNeighborhood).toBe(true);
 		expect(page.entries).toEqual([
 			{
@@ -87,9 +87,9 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 			},
 			{ id: 2, label: 't2', category: 'hypernym', synset: 'animal (n.)', edge: 1 },
 			{ id: 3, label: 't3', category: 'synonym', synset: 'puppy (n.)', edge: 2 },
-			{ id: 1, label: 't1', category: 'hyponym', synset: 'canine (n.)', edge: 3 },
 		]);
 		expect(page.entries.every((e) => e.dist === undefined)).toBe(true);
+		expect(table.lookup(0).map((r) => r.target)).toEqual([1, 2, 3, 1]);
 	});
 
 	it('names each traced step and leaves -1 steps plain', () => {
@@ -104,7 +104,7 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 
 	it('pages without changing the order and reports an empty row as a real page', () => {
 		expect(buildNeighborListPage(provider, 0, 2, 2, labelOf).entries.map((e) => e.edge)).toEqual([
-			2, 3,
+			2,
 		]);
 		expect(buildNeighborListPage(provider, 7, 0, 2, labelOf)).toMatchObject({
 			entries: [],

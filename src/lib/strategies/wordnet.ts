@@ -7,7 +7,7 @@ import type {
 	StrategyInfo,
 } from './types.js';
 import type { KernelRow, TokenKernel } from './token-kernel.js';
-import type { NeighborListSource } from './neighbor-list.js';
+import type { NeighborListSource, NeighborListSourceEntry } from './neighbor-list.js';
 import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
 
 /**
@@ -128,21 +128,28 @@ export function createWordNetKernel(resource: WordNetResource): TokenKernel {
 }
 
 /**
- * List the outbound edges of a token in bundle order.
+ * List the outbound edges of a token in bundle order, one per target token.
  *
- * `lookup` already walks the row's CSR slice, so the stored list is the
- * same order the kernel samples from; the page can name the edge without
- * reconstructing it from the target.
+ * Duplicate target ids are collapsed, keeping the first edge, so the
+ * inspector shows one chip per possible jump. The kernel still samples the
+ * full edge list, so a random jump can take another edge to the same token.
  */
 export function createWordNetListProvider(table: WordNetTable): NeighborListSource {
 	return {
 		neighborsOf(token: number) {
-			return table.lookup(token).map((relation) => ({
-				id: relation.target,
-				category: relation.category,
-				synset: table.synset(relation.targetSynset)?.label,
-				edge: relation.edge,
-			}));
+			const entries: NeighborListSourceEntry[] = [];
+			const seen = new Set<number>();
+			for (const relation of table.lookup(token)) {
+				if (seen.has(relation.target)) continue;
+				seen.add(relation.target);
+				entries.push({
+					id: relation.target,
+					category: relation.category,
+					synset: table.synset(relation.targetSynset)?.label,
+					edge: relation.edge,
+				});
+			}
+			return entries;
 		},
 	};
 }
