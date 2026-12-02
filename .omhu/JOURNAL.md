@@ -69,3 +69,9 @@ Noticed: the walk's S1 crosses the cap and merges two deletions; the split above
 ## 2026-12-02 — implement — the plan left the soil out of its slice count
 
 Noticed: plan 1 numbered three behavioral slices and no mechanical soil slice, so the soil lands as 4/4; the ~300-line estimate came in at 419 added / 77 deleted.
+
+## 2026-12-02 — implement — the visible skeleton and the selected edges
+
+Noticed: S1's temporary `['hypernym']` makes the WordNet demo hypernym-only until S2 replaces it — that is the skeleton being observable, not a new default; a merged branch never sees it.
+
+AC2: hypernym-only reaches `canine` in seed 5 only (1/5 seeds against 0/5 for the default), and its five runs visit 213 distinct hypernym targets against the default's 89; no hypernym-only jump took an excluded category. The first hop still spreads over the merged noun/verb row's targets, so the climb is shallow.
