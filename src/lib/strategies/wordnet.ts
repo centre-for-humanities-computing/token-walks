@@ -68,14 +68,14 @@ export const WORDNET_INFO: StrategyInfo = {
 	id: 'wordnet',
 	label: 'WordNet taxonomy',
 	description:
-		'Tokens walk WordNet relation edges — hypernyms, hyponyms, synonyms, meronyms and holonyms.',
+		'Tokens walk selected WordNet relation edges — hypernyms, hyponyms, synonyms, meronyms and holonyms.',
 	stationary: 'data-dependent',
 	plainName: 'Drift through meanings',
 	gloss:
 		'Words climb and descend the WordNet taxonomy — a dog becomes a canine, then an animal, then a broader kind of thing.',
 	tooltip: {
-		text: 'At each step, a token either stays the same or jumps to a WordNet neighbour. Outbound edges are grouped into five relation categories — hypernyms, hyponyms, synonyms, meronyms and holonyms. Each non-empty category gets equal mass, shared uniformly across its edges, so a target reached from two senses takes a double share and a word with two kinds of relation is equally likely to take either kind. A token with no outbound edge stays put.',
-		math: 'P(y \\mid x) = (1-\\beta_t)\\,\\mathbf{1}[y=x] + \\beta_t K(y\\mid x),\\quad K(y\\mid x) = \\frac{n_c(y \\mid x)}{m(x)\\,|E_c(x)|}',
+		text: 'At each step, a token either stays the same or jumps to a WordNet neighbour. Outbound edges are grouped into five relation categories — hypernyms, hyponyms, synonyms, meronyms and holonyms. Switch categories off to ignore their edges; each remaining non-empty category gets equal mass, shared uniformly across its edges, so a target reached from two senses takes a double share. A token with no selected outbound edge stays put. Coverage and the freeze mask still describe the whole table: a known token may not move when its only relations are switched off.',
+		math: "P(y \\mid x) = (1-\\beta_t)\\,\\mathbf{1}[y=x] + \\beta_t \\sum_{c \\in C} \\frac{n_c(y \\mid x)}{m'(x)\\,|E_c(x)|}",
 	},
 };
 

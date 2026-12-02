@@ -17,6 +17,7 @@
 	import { lexicalStore } from '$lib/stores/lexical.svelte.js';
 	import { charOverlapStore } from '$lib/stores/charOverlap.svelte.js';
 	import { embeddingStore } from '$lib/stores/embedding.svelte.js';
+	import { wordnetStore } from '$lib/stores/wordnet.svelte.js';
 	import { viewStore } from '$lib/stores/view.svelte.js';
 	import { TOKENIZERS } from '$lib/tokenizers/index.js';
 	import { STRATEGIES } from '$lib/strategies/index.js';
@@ -30,6 +31,7 @@
 	import LexicalParams from '$lib/components/LexicalParams.svelte';
 	import CharOverlapParams from '$lib/components/CharOverlapParams.svelte';
 	import EmbeddingParams from '$lib/components/EmbeddingParams.svelte';
+	import WordNetParams from '$lib/components/WordNetParams.svelte';
 	import ScheduleParams from '$lib/components/ScheduleParams.svelte';
 	import AdvancedPanel from '$lib/components/AdvancedPanel.svelte';
 	import TokenDialog from '$lib/components/TokenDialog.svelte';
@@ -59,7 +61,7 @@
 					: id === 'embedding-knn'
 						? embeddingStore.params
 						: id === 'wordnet'
-							? { categories: ['hypernym'] }
+							? wordnetStore.params
 							: undefined,
 		) as Record<string, unknown>;
 	}
@@ -890,6 +892,14 @@
 						ontauchange={(v) => (charOverlapStore.tau = v)}
 						onfamilychange={(v) => (charOverlapStore.family = v)}
 						onmodechange={(v) => (charOverlapStore.mode = v)}
+					/>
+				{/if}
+
+				{#if strategyStore.currentId === 'wordnet'}
+					<WordNetParams
+						categories={wordnetStore.categories}
+						disabled={tokenizerStore.status !== 'ready'}
+						oncategorychange={(category, checked) => wordnetStore.setCategory(category, checked)}
 					/>
 				{/if}
 
