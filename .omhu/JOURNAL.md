@@ -61,3 +61,7 @@ Noticed: slice 1 first measured 505 changed lines, over the 500 gate, and was tr
 ## 2026-11-28 — implement — where did the estimate leak?
 
 Noticed: slice 2 measured 310 changed lines against the plan's ~150 estimate, mostly because the outline rules, the outside-pointerdown exemption list and the dialog chrome each rewrote in place; slices 1 and 3 landed at 121 and 56 against ~140 and ~60.
+
+## 2026-12-02 — implement — did the split hold the churn down?
+
+Noticed: the walk's S1 crosses the cap and merges two deletions; the split above is the response, not a scope change.
