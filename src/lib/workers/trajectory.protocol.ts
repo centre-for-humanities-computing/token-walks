@@ -8,6 +8,7 @@
 
 import type { TrajectorySpec } from '../engine/types.js';
 import type { ConnectivityReport } from '../engine/connectivity.js';
+import type { WordNetCategory } from '../wordnet/loader.js';
 
 // ---- Requests (main → worker) ----
 
@@ -282,8 +283,14 @@ export interface NeighborListEntry {
 	id: number;
 	/** Display string for the token, resolved by `tokenLabel`. */
 	label: string;
-	/** Raw provider distance (nearest first). */
-	dist: number;
+	/** Raw provider distance (nearest first); absent on edge-backed pages. */
+	dist?: number;
+	/** WordNet relation category of the sampled edge, if this is one. */
+	category?: WordNetCategory;
+	/** Decoded target synset label for the sampled edge. */
+	synset?: string;
+	/** Bundle index of the sampled edge. */
+	edge?: number;
 }
 
 /** One page of the stored-neighbourhood list. */

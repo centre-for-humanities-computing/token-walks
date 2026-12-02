@@ -54,6 +54,7 @@ import type {
 } from './trajectory.protocol.js';
 import { buildNeighborGraph } from '../strategies/neighbor-graph.js';
 import { buildNeighborListPage } from '../strategies/neighbor-list.js';
+import { createWordNetListProvider } from '../strategies/wordnet.js';
 import type { NeighborGraphParams } from '../strategies/neighbor-graph.js';
 import { createWordNetTable } from '../wordnet/table.js';
 import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
@@ -696,7 +697,7 @@ async function handleNeighborsList(
 		msg;
 
 	try {
-		const { provider } = await resolveStrategyResource(
+		const { provider, wordnet } = await resolveStrategyResource(
 			strategyId,
 			strategyConfig,
 			tokenizerId,
@@ -704,8 +705,11 @@ async function handleNeighborsList(
 			vocabSize,
 		);
 		const tok = await loadTokenizer(tokenizerId);
+		// WordNet pages come from the bundle's edge rows, not from a distance
+		// provider, so they must not fill `graphParams` in the resolver.
+		const source = wordnet ? createWordNetListProvider(wordnet.table) : (provider ?? null);
 		const page = buildNeighborListPage(
-			provider ?? null,
+			source,
 			tokenId,
 			offset,
 			limit,

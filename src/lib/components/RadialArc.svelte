@@ -118,7 +118,8 @@
 	</button>
 	{#each layout.entries as entry (entry.index)}
 		{@const e = entries[entry.index]!}
-		{@const text = e.label || `#${e.id}`}
+		{@const text = e.synset || e.label || `#${e.id}`}
+		{@const title = e.category ? `${e.category} → ${text}` : `${text} · distance ${e.dist}`}
 		<button
 			type="button"
 			class="arc-entry"
@@ -127,7 +128,7 @@
 			style:top={`${entry.cy}px`}
 			style:width={`${entry.box.width}px`}
 			style:height={`${entry.box.height}px`}
-			title="{text} · distance {e.dist}"
+			{title}
 			aria-label="Jump to token {text}"
 			onclick={() => onpick?.(e.id)}
 		>

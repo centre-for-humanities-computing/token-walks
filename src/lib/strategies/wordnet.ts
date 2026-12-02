@@ -6,7 +6,8 @@ import type {
 	StrategyInfo,
 } from './types.js';
 import type { KernelRow, TokenKernel } from './token-kernel.js';
-import type { WordNetResource } from '../wordnet/table.js';
+import type { NeighborListSource } from './neighbor-list.js';
+import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
 
 /**
  * Configuration for the WordNet strategy (no knobs).
@@ -110,6 +111,26 @@ export function createWordNetKernel(resource: WordNetResource): TokenKernel {
 			}
 			// Float round-off can leave the last boundary just short of 1.
 			return row.ids[row.ids.length - 1]!;
+		},
+	};
+}
+
+/**
+ * List the outbound edges of a token in bundle order.
+ *
+ * `lookup` already walks the row's CSR slice, so the stored list is the
+ * same order the kernel samples from; the page can name the edge without
+ * reconstructing it from the target.
+ */
+export function createWordNetListProvider(table: WordNetTable): NeighborListSource {
+	return {
+		neighborsOf(token: number) {
+			return table.lookup(token).map((relation) => ({
+				id: relation.target,
+				category: relation.category,
+				synset: table.synset(relation.targetSynset)?.label,
+				edge: relation.edge,
+			}));
 		},
 	};
 }
