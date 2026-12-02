@@ -83,22 +83,16 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-11-27 — Separating the Flip and Diffuse streams; they share a destination-step stream by decision — 1 — plan 1 on #115
 - 2026-11-28 — Neighbours or the chain on hover; hover is an outline only. — 1 — plan 1 on #123
 - 2026-11-28 — The radial arc, chain strip and random button; children 2 and 4. — 1 — plan 1 on #123
-- 2026-11-28 — Deleting `NeighborGraph` or `NeighborList`; children 5 and 6. — 1 — plan 1 on #123
 - 2026-11-28 — Focus trapping; the dialog is non-modal. — 1 — plan 1 on #123
 - 2026-11-28 — Touch gestures; click, keyboard and wheel only. — 1 — plan 1 on #123
 - 2026-11-28 — A WordNet freeze mask to the page; frozen tokens stay blue until the dialog's note. — 1 — plan 1 on #123
 - 2026-11-29 — Arc rotation, wheel paging, prefetching and a 12-entry window; #125 takes them after this issue's eight. — 1 — plan 1 on #124
-- 2026-11-29 — Dropping the nearest-eight shelf rows that now repeat the arc; #125. — 1 — plan 1 on #124
-- 2026-11-29 — A second `Neighbours (n)` caption in the arc band; the shelf's caption stays the one count. — 1 — plan 1 on #124
 - 2026-11-29 — WordNet relation labels on the arc; #91. — 1 — plan 1 on #124
-- 2026-11-29 — Deleting the shelf or the force graph; children 5 and 6. — 1 — plan 1 on #125
 - 2026-11-29 — Honouring top-p in the arc; parked on #114. — 1 — plan 1 on #125
 - 2026-11-29 — Touch gestures, and keyboard arrows on the arc; the two buttons are the keyboard path. — 1 — plan 1 on #125
-- 2026-11-29 — Replacing the shelf's "Load more" with the arc's prefetch. — 1 — plan 1 on #125
 - 2026-12-01 — Scrubbing from the chain; the slider owns it — 1 — plan 1 on #126
 - 2026-12-01 — `t=` numbers under the chain labels — 1 — plan 1 on #126
 - 2026-12-01 — WordNet relation labels; #91 — 1 — plan 1 on #126
-- 2026-12-01 — Deleting the graph or the shelf; children 5 and 6 — 1 — plan 1 on #126
 - 2026-12-01 — Auto-run and a play button; parked on #115 — 1 — plan 1 on #126
 - 2026-12-01 — WordNet relation rows as a neighbour provider, so `wordnet` and `uniform` get an arc and a hub button; composted rather than resurrecting a fallback button — 1 — plan 1 on #126
 - 2026-12-01 — A second marker for the pinned position; the marked chip plus the outline is the marker — 1 — plan 1 on #126
@@ -107,3 +101,4 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - Promoted: random flip and one-step diffusion to #115.
 - Promoted: WordNet relation rows as a neighbour provider to #91.
 - 2026-12-01 — The orphaned `neighbors` request, `queryNeighbors`, `buildNeighborGraph`, `GraphAccumulator` and `neighbor-graph.test.ts`; `truncateByWeight` and `NeighborGraphParams` stay for `union-graph` — 1 — plan 1 on #127
+- 2026-12-02 — Renaming `force-layout.ts` to `force-layout-large.ts` now that only the large layout lives there; the union graph's live import makes the rename churn — 1 — plan 1 on #128

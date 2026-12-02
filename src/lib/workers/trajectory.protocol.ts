@@ -292,8 +292,6 @@ export interface NeighborListPage {
 	entries: NeighborListEntry[];
 	/** Length of the provider's full stored list for the token. */
 	total: number;
-	/** True when the provider returned exactly its `maxStored` cap. */
-	atCap: boolean;
 	/** Whether the strategy has a neighbourhood provider at all. */
 	hasNeighborhood: boolean;
 	/**

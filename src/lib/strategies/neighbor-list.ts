@@ -16,19 +16,18 @@ export const NEIGHBOR_LIST_PAGE_SIZE = 25;
 
 /**
  * Return one `offset`/`limit` window of the token's stored list, nearest
- * first. `total` is the full stored length; `atCap` is true when the
- * provider returned exactly its `maxStored` cap (so the list cannot see
- * past it); `hasNeighborhood` is false without a provider.
+ * first. `total` is the full stored length; `hasNeighborhood` is false
+ * without a provider.
  */
 export function buildNeighborListPage(
-	provider: Pick<NeighborhoodProvider, 'neighborsOf' | 'maxStored'> | null,
+	provider: Pick<NeighborhoodProvider, 'neighborsOf'> | null,
 	tokenId: number,
 	offset: number,
 	limit: number,
 	labelOf: (id: number) => string,
 ): NeighborListPage {
 	if (!provider) {
-		return { entries: [], total: 0, atCap: false, hasNeighborhood: false };
+		return { entries: [], total: 0, hasNeighborhood: false };
 	}
 
 	const stored = provider.neighborsOf(tokenId);
@@ -39,7 +38,6 @@ export function buildNeighborListPage(
 			dist: e.dist,
 		})),
 		total: stored.length,
-		atCap: stored.length === provider.maxStored,
 		hasNeighborhood: true,
 	};
 }

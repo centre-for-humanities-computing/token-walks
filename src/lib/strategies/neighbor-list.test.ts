@@ -4,19 +4,18 @@ import { EditDistanceModel } from './distance-model.js';
 import { NeighborhoodProvider } from './neighborhood.js';
 import type { NeighborEntry } from './neighborhood.js';
 
-/** Provider stub: a fixed distance-sorted list and a store cap. */
-function fakeProvider(entries: readonly NeighborEntry[], maxStored: number) {
+/** Provider stub: a fixed distance-sorted list. */
+function fakeProvider(entries: readonly NeighborEntry[]) {
 	return {
-		maxStored,
 		neighborsOf: () => entries,
-	} satisfies Pick<NeighborhoodProvider, 'neighborsOf' | 'maxStored'>;
+	} satisfies Pick<NeighborhoodProvider, 'neighborsOf'>;
 }
 
 const labelOf = (id: number): string => `t${id}`;
 
 describe('buildNeighborListPage', () => {
 	const stored: NeighborEntry[] = Array.from({ length: 30 }, (_, i) => ({ id: i + 100, dist: i }));
-	const provider = fakeProvider(stored, 200);
+	const provider = fakeProvider(stored);
 
 	it('keeps provider order, labels each row and shows raw distance', () => {
 		const { entries } = buildNeighborListPage(provider, 0, 0, 5, labelOf);
@@ -37,11 +36,6 @@ describe('buildNeighborListPage', () => {
 		expect(page).toMatchObject({ entries: [], total: 30, hasNeighborhood: true });
 	});
 
-	it('sets atCap only when the stored list fills the provider cap', () => {
-		expect(buildNeighborListPage(provider, 0, 0, 5, labelOf).atCap).toBe(false);
-		expect(buildNeighborListPage(fakeProvider(stored, 30), 0, 0, 5, labelOf).atCap).toBe(true);
-	});
-
 	it('reports no neighbourhood without a provider', () => {
 		expect(buildNeighborListPage(null, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf)).toMatchObject({
 			entries: [],
@@ -50,7 +44,7 @@ describe('buildNeighborListPage', () => {
 	});
 
 	it('keeps a provider-backed empty list distinct from no provider', () => {
-		const empty = fakeProvider([], 200);
+		const empty = fakeProvider([]);
 		expect(buildNeighborListPage(empty, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf)).toMatchObject({
 			entries: [],
 			total: 0,

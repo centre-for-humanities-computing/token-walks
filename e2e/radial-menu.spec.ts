@@ -1,7 +1,6 @@
 // The pinned token's radial arc: the hub label, eight labelled entries on an
 // open 240° arc, Tab order, a window that turns by wheel and by the two
-// controls, and a click that jumps and re-renders at the new token. The shelf
-// below keeps its own caption and rows.
+// controls, and a click that jumps and re-renders at the new token.
 import { expect, test, type Page } from '@playwright/test';
 
 const TIMEOUT = 120_000;
@@ -50,11 +49,8 @@ test('radial arc: hub, eight entries, tab order and a jump', async ({ page }) =>
 	await expect(current).toHaveAttribute('data-token-id', pinnedId);
 	await expect(arc.getByTestId('flip-button')).toHaveText('Random jump');
 
-	// The shelf below still reports the provider's total and never holds more
-	// ranks than its page; the arc shows the same count.
-	await expect(dialog.locator('.neighbor-list .caption')).toContainText('Neighbours (');
-	const stored = await dialog.locator('.neighbor-list .row').count();
-	await expect(entries).toHaveCount(Math.min(8, stored));
+	// The arc is the only list surface: the shelf is gone.
+	await expect(dialog.locator('.neighbor-list')).toHaveCount(0);
 
 	// Every chip stays inside the fixed band; a shrunken band would drop the
 	// lowest ranks.
