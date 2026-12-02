@@ -131,7 +131,7 @@
 			{onloadmore}
 		/>
 	{/key}
-	<ChainStrip {column} {labels} />
+	<ChainStrip {column} {labels} titles={list?.stepLabels} />
 	<div class="dialog-scroll">
 		{#if list === null}
 			<p class="msg">Reading inspector…</p>

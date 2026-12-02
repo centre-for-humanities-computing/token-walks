@@ -1,5 +1,9 @@
 import { describe, it, expect } from 'vitest';
-import { buildNeighborListPage, NEIGHBOR_LIST_PAGE_SIZE } from './neighbor-list.js';
+import {
+	buildNeighborListPage,
+	buildStepLabels,
+	NEIGHBOR_LIST_PAGE_SIZE,
+} from './neighbor-list.js';
 import { EditDistanceModel } from './distance-model.js';
 import { NeighborhoodProvider } from './neighborhood.js';
 import type { NeighborEntry } from './neighborhood.js';
@@ -66,9 +70,8 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 			[1, 1, 0, 2],
 		],
 	];
-	const provider = createWordNetListProvider(
-		createWordNetTable(fixtureBundle(edges), fixtureWords),
-	);
+	const table = createWordNetTable(fixtureBundle(edges), fixtureWords);
+	const provider = createWordNetListProvider(table);
 
 	it('keeps bundle order and names the sampled edge', () => {
 		const page = buildNeighborListPage(provider, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf);
@@ -87,6 +90,16 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 			{ id: 1, label: 't1', category: 'hyponym', synset: 'canine (n.)', edge: 3 },
 		]);
 		expect(page.entries.every((e) => e.dist === undefined)).toBe(true);
+	});
+
+	it('names each traced step and leaves -1 steps plain', () => {
+		const trace = Int32Array.from([-1, 0, 2, -1]);
+		expect(buildStepLabels(table, trace)).toEqual([
+			undefined,
+			'hypernym → canine (n.)',
+			'synonym → puppy (n.)',
+			undefined,
+		]);
 	});
 
 	it('pages without changing the order and reports an empty row as a real page', () => {

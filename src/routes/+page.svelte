@@ -297,6 +297,7 @@
 	function queryNeighborListPage(
 		tokenId: number,
 		offset: number,
+		trace?: Int32Array,
 	): Promise<NeighborListPage | null> {
 		return trajectoryStore.queryNeighborList({
 			tokenizerId: tokenizerStore.currentId,
@@ -307,6 +308,7 @@
 			tokenId,
 			offset,
 			limit: NEIGHBOR_LIST_PAGE_SIZE,
+			trace,
 		});
 	}
 
@@ -343,14 +345,18 @@
 		// The rows buffer is flat $(T+1) \times L$, so gather `index` per step.
 		const L = traj.length;
 		const column = new Int32Array(step + 1);
-		for (let s = 0; s <= step; s++) column[s] = traj.rows[s * L + index]!;
+		const trace = new Int32Array(step + 1).fill(-1);
+		for (let s = 0; s <= step; s++) {
+			column[s] = traj.rows[s * L + index]!;
+			if (traj.edges) trace[s] = traj.edges[s * L + index]!;
+		}
 		const vocabSize = trajectoryStore.vocabSize;
 		const labels = Array.from(column, (id) => chainLabel(tok, id, vocabSize, tok.oovTokens));
 
 		inspector = { ...inspector, column, labels };
 
 		const query = ++queryId;
-		queryNeighborListPage(tokenId, 0).then((list) => {
+		queryNeighborListPage(tokenId, 0, trace).then((list) => {
 			if (query !== queryId || !inspector || !list) return;
 			inspector = { ...inspector, list };
 		});
@@ -455,7 +461,11 @@
 			if (query !== queryId || !inspector?.list || !page) return;
 			inspector = {
 				...inspector,
-				list: { ...page, entries: [...inspector.list.entries, ...page.entries] },
+				list: {
+					...inspector.list,
+					...page,
+					entries: [...inspector.list.entries, ...page.entries],
+				},
 			};
 		});
 	}

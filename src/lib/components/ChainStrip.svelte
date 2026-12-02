@@ -11,11 +11,13 @@
 		column: Int32Array;
 		/** Display labels for `column`, resolved on the main thread. */
 		labels: readonly string[];
+		/** Relation label per column step, when the trace carries one. */
+		titles?: readonly (string | undefined)[];
 	}
 
-	let { column, labels }: Props = $props();
+	let { column, labels, titles }: Props = $props();
 
-	const steps = $derived(chainSteps(column, labels));
+	const steps = $derived(chainSteps(column, labels, titles));
 
 	let scroller = $state<HTMLDivElement | null>(null);
 	/** True once the chain is scrolled off its oldest chip. */
@@ -52,7 +54,7 @@
 				class:current={i === steps.length - 1}
 				aria-current={i === steps.length - 1 ? 'step' : undefined}
 				data-token-id={step.id}
-				title={step.label}
+				title={step.title ?? step.label}
 			>
 				{step.label}
 			</span>

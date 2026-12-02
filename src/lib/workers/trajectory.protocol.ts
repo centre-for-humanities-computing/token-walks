@@ -80,6 +80,8 @@ export interface TrajectoryWorkerNeighborsListRequest {
 	offset: number;
 	/** Maximum number of rows to return. */
 	limit: number;
+	/** Column edge trace, one entry per step; the first page asks for it. */
+	trace?: Int32Array;
 }
 
 /**
@@ -310,6 +312,8 @@ export interface NeighborListPage {
 	 * only on pages with a neighbourhood; provider-less pages omit it.
 	 */
 	frozen?: boolean;
+	/** Relation label per trace step, or absent where the step took no edge. */
+	stepLabels?: (string | undefined)[];
 }
 
 export interface TrajectoryWorkerNeighborsListResultResponse extends NeighborListPage {

@@ -65,6 +65,8 @@ export interface Trajectory {
 	readonly seed: number;
 	/** Fraction of letter-bearing positions covered by WordNet, when active. */
 	readonly coverage?: number;
+	/** Parallel row-major edge buffer for a traced hand walk; `-1` elsewhere. */
+	readonly edges?: Int32Array;
 
 	/**
 	 * Return a subarray view of the token ids at step $t$.

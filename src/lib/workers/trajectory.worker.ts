@@ -53,7 +53,7 @@ import type {
 	TrajectoryWorkerPhase,
 } from './trajectory.protocol.js';
 import { buildNeighborGraph } from '../strategies/neighbor-graph.js';
-import { buildNeighborListPage } from '../strategies/neighbor-list.js';
+import { buildNeighborListPage, buildStepLabels } from '../strategies/neighbor-list.js';
 import { createWordNetListProvider } from '../strategies/wordnet.js';
 import type { NeighborGraphParams } from '../strategies/neighbor-graph.js';
 import { createWordNetTable } from '../wordnet/table.js';
@@ -693,8 +693,17 @@ async function handleNeighbors(
 async function handleNeighborsList(
 	msg: Extract<TrajectoryWorkerRequest, { kind: 'neighbors-list' }>,
 ): Promise<void> {
-	const { requestId, tokenizerId, strategyId, strategyConfig, vocabSize, tokenId, offset, limit } =
-		msg;
+	const {
+		requestId,
+		tokenizerId,
+		strategyId,
+		strategyConfig,
+		vocabSize,
+		tokenId,
+		offset,
+		limit,
+		trace,
+	} = msg;
 
 	try {
 		const { provider, wordnet } = await resolveStrategyResource(
@@ -717,8 +726,13 @@ async function handleNeighborsList(
 		);
 		// Only neighbourhood pages carry the frozen flag.
 		if (page.hasNeighborhood) {
-			page.frozen = isFrozenToken(tokenId, { vocabSize, oovTokens: msg.oovTokens });
+			page.frozen = isFrozenToken(tokenId, {
+				vocabSize,
+				oovTokens: msg.oovTokens,
+				wordnetRows: wordnet?.rows,
+			});
 		}
+		if (wordnet && trace) page.stepLabels = buildStepLabels(wordnet.table, trace);
 
 		const response: TrajectoryWorkerResponse = {
 			kind: 'neighbors-list',

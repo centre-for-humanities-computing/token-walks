@@ -337,6 +337,7 @@ class TrajectoryStore {
 		const length = trail.length;
 		return {
 			rows,
+			edges: trail.edges,
 			T: trail.T,
 			length,
 			seed: this.seed,
@@ -410,6 +411,8 @@ class TrajectoryStore {
 		tokenId: number;
 		offset: number;
 		limit: number;
+		/** Column edge trace for the first page; omit on later pages. */
+		trace?: Int32Array;
 	}): Promise<NeighborListPage | null> {
 		if (!browser) {
 			return Promise.resolve(null);

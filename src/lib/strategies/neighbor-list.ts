@@ -9,6 +9,7 @@
  */
 
 import type { WordNetCategory } from '../wordnet/loader.js';
+import type { WordNetTable } from '../wordnet/table.js';
 import type { NeighborListEntry, NeighborListPage } from '../workers/trajectory.protocol.js';
 
 /** Rows per page in the inspector's neighbourhood list. */
@@ -26,6 +27,25 @@ export interface NeighborListSourceEntry {
 /** The slice of a list source the page builder reads. */
 export interface NeighborListSource {
 	neighborsOf(token: number): readonly NeighborListSourceEntry[];
+}
+
+/**
+ * Name the edge behind each cell of a column's trace slice.
+ *
+ * `-1` cells stay `undefined`, so the chain keeps the plain token title
+ * wherever the step took no WordNet edge.
+ */
+export function buildStepLabels(table: WordNetTable, trace: Int32Array): (string | undefined)[] {
+	const labels = new Array<string | undefined>(trace.length);
+	const { bundle } = table;
+	for (let i = 0; i < trace.length; i++) {
+		const edge = trace[i]!;
+		if (edge < 0) continue;
+		const category = bundle.meta.categoryOrder[bundle.categories[edge]!];
+		const synset = table.synset(bundle.targetSynset[edge]!)?.label;
+		if (category && synset) labels[i] = `${category} → ${synset}`;
+	}
+	return labels;
 }
 
 /**
