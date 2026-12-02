@@ -28,12 +28,12 @@ async function pin(page: Page, index: number): Promise<void> {
 	await expect(page.getByRole('dialog')).toBeVisible({ timeout: TIMEOUT });
 }
 
-/** Jump to the first neighbour node in the inspector. */
+/** Jump to the first arc entry in the inspector. */
 async function pick(page: Page): Promise<void> {
 	const dialog = page.getByRole('dialog');
-	const node = dialog.locator('g.node.neighbor[role="button"]').first();
-	await expect(node).toBeVisible({ timeout: TIMEOUT });
-	await node.locator('circle').click();
+	const entry = dialog.locator('button.arc-entry').first();
+	await expect(entry).toBeVisible({ timeout: TIMEOUT });
+	await entry.click();
 	await expect(dialog).toBeVisible();
 }
 
@@ -61,7 +61,7 @@ test('hand-walk: start, pin, jump, branch and undo', async ({ page }) => {
 	// AC3: click pins the inspector at position 1; the chain shows the token.
 	await pin(page, 1);
 	const dialog = page.getByRole('dialog');
-	await expect(dialog.locator('svg.neighbor-graph')).toContainText('quick', { timeout: TIMEOUT });
+	await expect(dialog.getByTestId('flip-button')).toHaveText('Random jump', { timeout: TIMEOUT });
 	await expect(dialog.getByRole('button', { name: 'Close inspector' })).toBeVisible();
 	expect(await probe.boundingBox()).toEqual(rowBox);
 

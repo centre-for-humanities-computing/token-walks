@@ -1,5 +1,5 @@
 // A strategy without a stored neighbour list still needs the Random jump hub:
-// the band shrinks to the hub, and the inspector keeps the trajectory graph.
+// the band shrinks to the hub.
 import { expect, test, type Page } from '@playwright/test';
 
 const TIMEOUT = 120_000;
@@ -45,8 +45,7 @@ for (const id of ['uniform', 'absorbing']) {
 		await expect(hub).toBeVisible();
 		await expect(hub).toBeEnabled({ timeout: TIMEOUT });
 
-		// The graph is still drawn under the "no neighbourhood" notice.
-		await expect(dialog.locator('svg.neighbor-graph')).toBeVisible({ timeout: TIMEOUT });
+		// The "no neighbourhood" notice sits under the compact hub.
 		await expect(dialog.getByText('Neighborhood not available for this strategy.')).toBeVisible();
 
 		await hub.click();

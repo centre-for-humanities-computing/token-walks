@@ -298,8 +298,7 @@ export interface NeighborListPage {
 	hasNeighborhood: boolean;
 	/**
 	 * Whether the focused position is frozen for a hand-walk step. Present
-	 * only on pages with a neighbourhood, so a provider-less page can fall
-	 * through to the graph's flag.
+	 * only on pages with a neighbourhood; provider-less pages omit it.
 	 */
 	frozen?: boolean;
 }

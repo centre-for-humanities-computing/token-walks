@@ -106,3 +106,4 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - Promoted: all-neighbours list and forced jumps to #114.
 - Promoted: random flip and one-step diffusion to #115.
 - Promoted: WordNet relation rows as a neighbour provider to #91.
+- 2026-12-01 — The orphaned `neighbors` request, `queryNeighbors`, `buildNeighborGraph`, `GraphAccumulator` and `neighbor-graph.test.ts`; `truncateByWeight` and `NeighborGraphParams` stay for `union-graph` — 1 — plan 1 on #127

@@ -1,27 +1,15 @@
 <script lang="ts">
-	import NeighborGraph from './NeighborGraph.svelte';
 	import NeighborList from './NeighborList.svelte';
 	import RadialArc from './RadialArc.svelte';
 	import ChainStrip, { STRIP_HEIGHT } from './ChainStrip.svelte';
 	import { arcBandHeight, arcRadius } from './arc-layout.js';
-	import type {
-		NeighborGraph as NeighborGraphData,
-		NeighborListPage,
-	} from '$lib/workers/trajectory.protocol.js';
+	import type { NeighborListPage } from '$lib/workers/trajectory.protocol.js';
 
 	interface Props {
 		/** Viewport-space anchor point (top-left of the clicked token). */
 		x: number;
 		y: number;
-		/**
-		 * Dialog state: `loading` while querying, `ready` with a graph,
-		 * `error` when graph construction failed, `unavailable` when the
-		 * strategy has no neighborhood support.
-		 */
-		status: 'loading' | 'ready' | 'error' | 'unavailable';
-		/** The graph; provider-less strategies draw the trajectory alone. */
-		graph: NeighborGraphData | null;
-		/** The stored-neighbourhood page below the graph, when available. */
+		/** The stored-neighbourhood page; null while it is still being read. */
 		list?: NeighborListPage | null;
 		/** The visible column's token ids, $x_0, \ldots, x_t$. */
 		column: Int32Array;
@@ -29,8 +17,6 @@
 		labels: readonly string[];
 		/** Token id at the focused step; rings and ramps against it. */
 		focusId: number;
-		/** Step the graph was focused on. */
-		focusStep: number;
 		/** Whether the focused position is frozen for a hand-walk step. */
 		frozen?: boolean;
 		/** Ergodicity floor of the active kernel; shows the caveat above 0. */
@@ -54,12 +40,9 @@
 	let {
 		x,
 		y,
-		status,
-		graph,
 		column,
 		labels,
 		focusId,
-		focusStep,
 		frozen = false,
 		epsilon = 0,
 		flipping = false,
@@ -143,7 +126,7 @@
 			total={list?.total ?? 0}
 			width={box.contentWidth}
 			height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
-			disabled={frozen || atHorizon || flipping || status === 'loading' || status === 'error'}
+			disabled={frozen || atHorizon || flipping || list === null}
 			{onflip}
 			{onpick}
 			{onloadmore}
@@ -151,23 +134,17 @@
 	{/key}
 	<ChainStrip {column} {labels} />
 	<div class="dialog-scroll">
-		{#if status === 'loading'}
+		{#if list === null}
 			<p class="msg">Reading inspector…</p>
-		{:else if status === 'error'}
-			<p class="msg error">Failed to compute the inspection graph.</p>
+		{:else if list.hasNeighborhood}
+			<NeighborList page={list} {onpick} {onloadmore} />
 		{:else}
-			{#if graph}
-				<NeighborGraph {graph} {focusId} {focusStep} {onpick} />
-				{#if list?.hasNeighborhood}
-					<NeighborList page={list} {onpick} {onloadmore} />
-				{/if}
-			{/if}
-			{#if status === 'unavailable'}
-				<p class="msg">Neighborhood not available for this strategy.</p>
-			{/if}
+			<p class="msg">Neighborhood not available for this strategy.</p>
 		{/if}
 		{#if epsilon > 0}
-			<p class="note">The sample may leave the drawn graph because the kernel has an ε floor.</p>
+			<p class="note">
+				The sample may leave the drawn neighbourhood because the kernel has an ε floor.
+			</p>
 		{/if}
 		{#if frozen}
 			<p class="note">This position is frozen, so it cannot be flipped.</p>
@@ -233,10 +210,6 @@
 		font-size: 0.8rem;
 		color: #555;
 		font-family: system-ui, sans-serif;
-	}
-
-	.msg.error {
-		color: #a33;
 	}
 
 	.note {

@@ -37,7 +37,7 @@
 	import { hashIds } from '$lib/engine/trajectory-cache.js';
 	import { chainLabel } from '$lib/workers/token-label.js';
 	import { NEIGHBOR_LIST_PAGE_SIZE } from '$lib/strategies/neighbor-list.js';
-	import type { NeighborGraph, NeighborListPage } from '$lib/workers/trajectory.protocol.js';
+	import type { NeighborListPage } from '$lib/workers/trajectory.protocol.js';
 
 	let text = $state(
 		'Governments of the Industrial World, you weary giants of flesh and steel, I come from Cyberspace, the new home of Mind. On behalf of the future, I ask you of the past to leave us alone. You are not welcome among us. You have no sovereignty where we gather.\n\nWe have no elected government, nor are we likely to have one, so I address you with no greater authority than that with which liberty itself always speaks. I declare the global social space we are building to be naturally independent of the tyrannies you seek to impose on us. You have no moral right to rule us nor do you possess any methods of enforcement we have true reason to fear.\n\nGovernments derive their just powers from the consent of the governed. You have neither solicited nor received ours. We did not invite you. You do not know us, nor do you know our world. Cyberspace does not lie within your borders. Do not think that you can build it, as though it were a public construction project. You cannot. It is an act of nature and it grows itself through our collective actions.',
@@ -98,9 +98,6 @@
 		[
 			strategyStore.currentId,
 			JSON.stringify(activeStrategyConfig(trajectoryStore.vocabSize)),
-			scheduleStore.currentId,
-			JSON.stringify(scheduleStore.config),
-			scheduleStore.T,
 			inspectionStore.limitMode,
 			inspectionStore.k,
 			inspectionStore.p,
@@ -278,8 +275,6 @@
 		step: number;
 		x: number;
 		y: number;
-		status: 'loading' | 'ready' | 'error' | 'unavailable';
-		graph: NeighborGraph | null;
 		/** The focused token's stored-neighbourhood page (distance order). */
 		list: NeighborListPage | null;
 		/** The visible column's ids, $x_0, \ldots, x_t$, for the chain strip. */
@@ -316,8 +311,8 @@
 	}
 
 	/**
-	 * Query the worker for the inspection graph at one position and step:
-	 * the trajectory chain plus only that step's 1-hop neighborhood.
+	 * Query the worker for the inspection list at one position: the visible
+	 * column plus the focused token's stored neighbourhood.
 	 */
 	function queryInspector(
 		tokenId: number,
@@ -336,8 +331,6 @@
 			step,
 			x,
 			y,
-			status: 'loading',
-			graph: null,
 			list: null,
 			column: new Int32Array(0),
 			labels: [],
@@ -353,48 +346,13 @@
 		for (let s = 0; s <= step; s++) column[s] = traj.rows[s * L + index]!;
 		const vocabSize = trajectoryStore.vocabSize;
 		const labels = Array.from(column, (id) => chainLabel(tok, id, vocabSize, tok.oovTokens));
-		// Schedule $\beta$ values for the steps taken so far.
-		const schedule = scheduleStore.instance;
-		const betas = new Float32Array(step);
-		for (let s = 0; s < step; s++) betas[s] = schedule ? schedule.beta(s) : 0;
 
 		inspector = { ...inspector, column, labels };
 
 		const query = ++queryId;
-		trajectoryStore
-			.queryNeighbors({
-				tokenizerId: tokenizerStore.currentId,
-				strategyId: strategyStore.currentId,
-				strategyConfig: activeStrategyConfig(trajectoryStore.vocabSize),
-				vocabSize: trajectoryStore.vocabSize,
-				oovTokens: tokenizerStore.tokenizer?.oovTokens ?? [],
-				column,
-				focusStep: step,
-				betas,
-				limitMode: inspectionStore.limitMode,
-				k: inspectionStore.k,
-				p: inspectionStore.p,
-			})
-			.then((graph) => {
-				// Ignore results from a superseded inspector.
-				if (query !== queryId || !inspector) return;
-				// A provider-less strategy keeps the `unavailable` notice while
-				// its trajectory graph is still drawn.
-				const status = inspector.status === 'unavailable' ? 'unavailable' : 'ready';
-				inspector = { ...inspector, status, graph };
-			})
-			.catch(() => {
-				if (query !== queryId || !inspector) return;
-				inspector = { ...inspector, status: 'error', graph: null };
-			});
-
 		queryNeighborListPage(tokenId, 0).then((list) => {
 			if (query !== queryId || !inspector || !list) return;
-			inspector = {
-				...inspector,
-				list,
-				status: list.hasNeighborhood ? inspector.status : 'unavailable',
-			};
+			inspector = { ...inspector, list };
 		});
 	}
 
@@ -793,14 +751,11 @@
 			<TokenDialog
 				x={inspector.x}
 				y={inspector.y}
-				status={inspector.status}
-				graph={inspector.graph}
 				list={inspector.list}
 				column={inspector.column}
 				labels={inspector.labels}
 				focusId={inspector.tokenId}
-				focusStep={inspector.step}
-				frozen={inspector.list?.frozen ?? inspector.graph?.frozen ?? false}
+				frozen={inspector.list?.frozen ?? false}
 				focusRequest={dialogFocus}
 				epsilon={activeEpsilon}
 				flipping={trajectoryStore.stepPending}

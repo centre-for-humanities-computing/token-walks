@@ -135,7 +135,7 @@
 		}
 	}
 
-	// ---- Colors (matching the NeighborGraph tooltip ramp) ----
+	// ---- Colors (chronology ramp) ----
 	const maxStep = $derived(graph ? Math.max(1, graph.T) : 1);
 
 	/** Saturation ramp $[0, 1]$ by first-appearance step. */
