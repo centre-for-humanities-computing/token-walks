@@ -771,23 +771,27 @@ async function handleStep(msg: Extract<TrajectoryWorkerRequest, { kind: 'step' }
 			const frozen = wordnet
 				? wordnetFrozenMask(row, wordnet.rows)
 				: frozenMaskFor(row, vocabSize, msg.oovTokens);
-			const nextRow = sampleDiffuse(row, strategy, beta, rng, frozen);
+			const edges = new Int32Array(row.length);
+			const nextRow = sampleDiffuse(row, strategy, beta, rng, frozen, edges);
 			const response: TrajectoryWorkerResponse = {
 				kind: 'step',
 				requestId,
 				row: nextRow,
+				edges,
 			};
-			self.postMessage(response, { transfer: [nextRow.buffer] });
+			self.postMessage(response, { transfer: [nextRow.buffer, edges.buffer] });
 			return;
 		}
 
 		if (position === undefined) throw new RangeError('A flip needs a position.');
-		const tokenId = sampleFlip(row, position, strategy, rng);
+		const trace = { edge: -1 };
+		const tokenId = sampleFlip(row, position, strategy, rng, trace);
 
 		const response: TrajectoryWorkerResponse = {
 			kind: 'step',
 			requestId,
 			tokenId,
+			edge: trace.edge,
 		};
 		self.postMessage(response);
 	} catch (e: unknown) {

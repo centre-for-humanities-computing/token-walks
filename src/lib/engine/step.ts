@@ -1,4 +1,4 @@
-import type { NoiseStrategy, Rng } from '../strategies/types.js';
+import type { NoiseStrategy, Rng, SampleTrace } from '../strategies/types.js';
 
 /**
  * Force one next token for a single position of a hand-walk row.
@@ -14,12 +14,13 @@ export function sampleFlip(
 	position: number,
 	strategy: NoiseStrategy,
 	rng: Rng,
+	trace?: SampleTrace,
 ): number {
 	const token = row[position];
 	if (token === undefined) {
 		throw new RangeError(`Position ${position} is outside a row of length ${row.length}.`);
 	}
-	return strategy.sampleStep(token, 1, rng);
+	return strategy.sampleStep(token, 1, rng, trace);
 }
 
 /**
@@ -34,11 +35,24 @@ export function sampleDiffuse(
 	beta: number,
 	rng: Rng,
 	frozen?: Uint8Array,
+	edges?: Int32Array,
 ): Int32Array {
 	const next = new Int32Array(row.length);
+	const trace: SampleTrace | null = edges ? { edge: -1 } : null;
+	edges?.fill(-1);
 	for (let i = 0; i < row.length; i++) {
 		const token = row[i]!;
-		next[i] = frozen?.[i] === 1 ? token : strategy.sampleStep(token, beta, rng);
+		if (frozen?.[i] === 1) {
+			next[i] = token;
+			continue;
+		}
+		if (trace && edges) {
+			trace.edge = -1;
+			next[i] = strategy.sampleStep(token, beta, rng, trace);
+			edges[i] = trace.edge;
+		} else {
+			next[i] = strategy.sampleStep(token, beta, rng);
+		}
 	}
 	return next;
 }

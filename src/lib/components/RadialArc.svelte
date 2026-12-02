@@ -15,8 +15,8 @@
 		onflip?: () => void;
 		/** True when the hub's random jump cannot run. */
 		disabled?: boolean;
-		/** Called with a neighbour's token id when it is jumped to. */
-		onpick?: (id: number) => void;
+		/** Called with a neighbour's token id and sampled edge when jumped to. */
+		onpick?: (id: number, edge?: number) => void;
 		/** Append the next stored page; the window prefetches one ahead. */
 		onloadmore?: () => void;
 	}
@@ -130,7 +130,7 @@
 			style:height={`${entry.box.height}px`}
 			{title}
 			aria-label="Jump to token {text}"
-			onclick={() => onpick?.(e.id)}
+			onclick={() => onpick?.(e.id, e.edge)}
 		>
 			{text}
 		</button>

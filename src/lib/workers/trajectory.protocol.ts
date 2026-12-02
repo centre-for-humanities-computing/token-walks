@@ -275,6 +275,10 @@ export interface TrajectoryWorkerStepResultResponse {
 	tokenId?: number;
 	/** The sampled next row $x_{t+1}$, length $L$ (Diffuse). */
 	row?: Int32Array;
+	/** Bundle edge index of the sampled jump, or `-1` (Flip). */
+	edge?: number;
+	/** Per-position edge indices for the next row, or `-1` (Diffuse). */
+	edges?: Int32Array;
 }
 
 /** One row of the stored-neighbourhood list. */

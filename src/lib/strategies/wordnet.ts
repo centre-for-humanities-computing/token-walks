@@ -1,6 +1,7 @@
 import type {
 	NoiseStrategy,
 	Rng,
+	SampleTrace,
 	StrategyFactory,
 	StrategyResources,
 	StrategyInfo,
@@ -97,20 +98,31 @@ export function createWordNetKernel(resource: WordNetResource): TokenKernel {
 
 	return {
 		getRow,
-		sampleStep(token: number, rng: Rng): number {
+		sampleStep(token: number, rng: Rng, trace?: SampleTrace): number {
+			if (trace) trace.edge = -1;
 			// Draw unconditionally so the kernel always consumes exactly one
 			// value, even when the row is empty.
 			const draw = rng();
 			const row = getRow(token);
 			if (row.ids.length === 0) return token;
 
+			let picked = row.ids.length - 1;
 			let cumulative = 0;
 			for (let i = 0; i < row.probs.length; i++) {
 				cumulative += row.probs[i]!;
-				if (draw < cumulative) return row.ids[i]!;
+				if (draw < cumulative) {
+					picked = i;
+					break;
+				}
+			}
+			if (trace) {
+				const index = rows[token];
+				if (index !== undefined && index >= 0) {
+					trace.edge = bundle.offsets[index]! + picked;
+				}
 			}
 			// Float round-off can leave the last boundary just short of 1.
-			return row.ids[row.ids.length - 1]!;
+			return row.ids[picked]!;
 		},
 	};
 }
@@ -154,12 +166,13 @@ export const createWordNet: StrategyFactory<WordNetConfig> = (
 		info: WORDNET_INFO,
 		config: {},
 
-		sampleStep(token: number, beta: number, rng: Rng): number {
+		sampleStep(token: number, beta: number, rng: Rng, trace?: SampleTrace): number {
+			if (trace) trace.edge = -1;
 			const coin = rng();
 			const draw = rng();
 			if (coin >= beta) return token;
 			if (!kernel) return token;
-			return kernel.sampleStep(token, (): number => draw);
+			return kernel.sampleStep(token, (): number => draw, trace);
 		},
 	};
 };

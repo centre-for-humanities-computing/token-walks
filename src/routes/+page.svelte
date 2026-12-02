@@ -385,10 +385,10 @@
 	 * A neighbour pick appends one row from the visible row (discarding any
 	 * future), then re-queries the inspector at the same position and new time.
 	 */
-	function handleNeighborPick(tokenId: number): void {
+	function handleNeighborPick(tokenId: number, edge?: number): void {
 		if (!inspector) return;
 		const index = inspector.index;
-		if (!trajectoryStore.jump(index, tokenId)) return;
+		if (!trajectoryStore.jump(index, tokenId, edge)) return;
 		queryInspector(tokenId, index, inspector.x, inspector.y, trajectoryStore.t);
 	}
 

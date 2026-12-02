@@ -47,6 +47,26 @@ describe('HandWalk', () => {
 		expect(walk.append(1, Int32Array.from([1, 2]))).toBe(false);
 	});
 
+	it('carries sampled edges beside the rows and resets them on append', () => {
+		const walk = new HandWalk(initial(), 10);
+		expect(Array.from(walk.edges)).toEqual([-1, -1, -1]);
+
+		walk.jump(0, 1, 9, 7);
+		expect(Array.from(walk.edgesAt(1))).toEqual([-1, 7, -1]);
+
+		walk.append(1, Int32Array.from([7, 8, 9]), Int32Array.from([4, 5, 6]));
+		expect(Array.from(walk.edgesAt(2))).toEqual([4, 5, 6]);
+
+		// Without edges the new row is all -1.
+		walk.append(2, Int32Array.from([0, 0, 0]));
+		expect(Array.from(walk.edgesAt(3))).toEqual([-1, -1, -1]);
+
+		// A branch discards the future and copies the surviving edges forward.
+		walk.jump(0, 0, 5, 3);
+		expect(walk.T).toBe(1);
+		expect(Array.from(walk.edgesAt(1))).toEqual([3, -1, -1]);
+	});
+
 	it('undoes the tail and is a no-op at T = 0', () => {
 		const walk = new HandWalk(initial(), 10);
 		expect(walk.undo()).toBe(false);
