@@ -93,6 +93,21 @@ describe('createWordNetKernel', () => {
 		}
 	});
 
+	it('reports the sampled bundle edge without adding a draw', () => {
+		const kernel = createWordNetKernel(resource);
+		const early = mockRng([0.1]);
+		const first = { edge: -1 };
+		expect(kernel.sampleStep(0, early, first)).toBe(1);
+		expect(first.edge).toBe(0);
+		expect(early.calls()).toBe(1);
+
+		const late = mockRng([0.6]);
+		const second = { edge: -1 };
+		expect(kernel.sampleStep(0, late, second)).toBe(3);
+		expect(second.edge).toBe(2);
+		expect(late.calls()).toBe(1);
+	});
+
 	it('matches a naive cumulative-sum reference (seeded differential)', () => {
 		const kernel = createWordNetKernel(resource);
 		for (let seed = 1; seed <= 5; seed++) {
@@ -124,9 +139,36 @@ describe('createWordNet strategy', () => {
 		expect(uncovered.calls()).toBe(2);
 	});
 
+	it('reports the sampled edge and leaves a stay at -1', () => {
+		const jumpTrace = { edge: -1 };
+		const jump = mockRng([0, 0.1]);
+		expect(strategy.sampleStep(0, 1, jump, jumpTrace)).toBe(1);
+		expect(jumpTrace.edge).toBe(0);
+		expect(jump.calls()).toBe(2);
+
+		const stayTrace = { edge: -1 };
+		const stay = mockRng([0.9, 0.1]);
+		expect(strategy.sampleStep(0, 0, stay, stayTrace)).toBe(0);
+		expect(stayTrace.edge).toBe(-1);
+	});
+
 	it('stays put when no WordNet resource is available', () => {
 		const rng = mockRng([0, 0.1]);
 		expect(createWordNet({}, words.length).sampleStep(0, 1, rng)).toBe(0);
 		expect(rng.calls()).toBe(2);
+	});
+
+	it('produces the same seeded walk with tracing on and off', () => {
+		const run = (trace: boolean): number[] => {
+			const rng = createRng(7);
+			const tokens: number[] = [];
+			let token = 0;
+			for (let i = 0; i < 500; i++) {
+				token = strategy.sampleStep(token, 0.7, rng, trace ? { edge: -1 } : undefined);
+				tokens.push(token);
+			}
+			return tokens;
+		};
+		expect(run(true)).toEqual(run(false));
 	});
 });

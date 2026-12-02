@@ -1,8 +1,15 @@
 import { describe, it, expect } from 'vitest';
-import { buildNeighborListPage, NEIGHBOR_LIST_PAGE_SIZE } from './neighbor-list.js';
+import {
+	buildNeighborListPage,
+	buildStepLabels,
+	NEIGHBOR_LIST_PAGE_SIZE,
+} from './neighbor-list.js';
 import { EditDistanceModel } from './distance-model.js';
 import { NeighborhoodProvider } from './neighborhood.js';
 import type { NeighborEntry } from './neighborhood.js';
+import { createWordNetListProvider } from './wordnet.js';
+import { createWordNetTable } from '../wordnet/table.js';
+import { fixtureBundle, fixtureWords, type FixtureEdge } from '../wordnet/test-fixture.js';
 
 /** Provider stub: a fixed distance-sorted list. */
 function fakeProvider(entries: readonly NeighborEntry[]) {
@@ -46,6 +53,60 @@ describe('buildNeighborListPage', () => {
 	it('keeps a provider-backed empty list distinct from no provider', () => {
 		const empty = fakeProvider([]);
 		expect(buildNeighborListPage(empty, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf)).toMatchObject({
+			entries: [],
+			total: 0,
+			hasNeighborhood: true,
+		});
+	});
+});
+
+describe('buildNeighborListPage on the WordNet bundle', () => {
+	// dog's row: canine (hypernym), animal (hypernym), puppy (synonym), canine (hyponym).
+	const edges: FixtureEdge[][] = [
+		[
+			[1, 0, 0, 2],
+			[2, 0, 0, 3],
+			[3, 2, 0, 4],
+			[1, 1, 0, 2],
+		],
+	];
+	const table = createWordNetTable(fixtureBundle(edges), fixtureWords);
+	const provider = createWordNetListProvider(table);
+
+	it('keeps the first edge per target and leaves sampling untouched', () => {
+		const page = buildNeighborListPage(provider, 0, 0, NEIGHBOR_LIST_PAGE_SIZE, labelOf);
+		expect(page.total).toBe(3);
+		expect(page.hasNeighborhood).toBe(true);
+		expect(page.entries).toEqual([
+			{
+				id: 1,
+				label: 't1',
+				category: 'hypernym',
+				synset: 'canine (n.)',
+				edge: 0,
+			},
+			{ id: 2, label: 't2', category: 'hypernym', synset: 'animal (n.)', edge: 1 },
+			{ id: 3, label: 't3', category: 'synonym', synset: 'puppy (n.)', edge: 2 },
+		]);
+		expect(page.entries.every((e) => e.dist === undefined)).toBe(true);
+		expect(table.lookup(0).map((r) => r.target)).toEqual([1, 2, 3, 1]);
+	});
+
+	it('names each traced step and leaves -1 steps plain', () => {
+		const trace = Int32Array.from([-1, 0, 2, -1]);
+		expect(buildStepLabels(table, trace)).toEqual([
+			undefined,
+			'hypernym → canine (n.)',
+			'synonym → puppy (n.)',
+			undefined,
+		]);
+	});
+
+	it('pages without changing the order and reports an empty row as a real page', () => {
+		expect(buildNeighborListPage(provider, 0, 2, 2, labelOf).entries.map((e) => e.edge)).toEqual([
+			2,
+		]);
+		expect(buildNeighborListPage(provider, 7, 0, 2, labelOf)).toMatchObject({
 			entries: [],
 			total: 0,
 			hasNeighborhood: true,

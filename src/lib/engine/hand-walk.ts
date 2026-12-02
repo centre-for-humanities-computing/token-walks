@@ -16,6 +16,8 @@ export class HandWalk {
 	readonly maxSteps: number;
 
 	private readonly buffer: Int32Array;
+	/** Parallel sampled-edge buffer; `-1` where a cell took no edge. */
+	private readonly edgeBuffer: Int32Array;
 	/** Number of built steps $T$; row $T$ is the visible tail. */
 	private _T = 0;
 
@@ -28,6 +30,7 @@ export class HandWalk {
 		this.maxSteps = Math.max(0, maxSteps);
 		this.buffer = new Int32Array((this.maxSteps + 1) * this.length);
 		this.buffer.set(inputIds);
+		this.edgeBuffer = new Int32Array((this.maxSteps + 1) * this.length).fill(-1);
 	}
 
 	/** Number of built steps $T$. */
@@ -46,13 +49,24 @@ export class HandWalk {
 		return this.buffer.subarray(t * L, (t + 1) * L);
 	}
 
+	/** The built edge rows, row-major $(T+1) \times L$. */
+	get edges(): Int32Array {
+		return this.edgeBuffer.subarray(0, (this._T + 1) * this.length);
+	}
+
+	/** Edge row $t$ as a view; no copy. */
+	edgesAt(t: number): Int32Array {
+		const L = this.length;
+		return this.edgeBuffer.subarray(t * L, (t + 1) * L);
+	}
+
 	/**
-	 * Append one row from visible row `from`: copy every cell, then replace
-	 * `position` with `tokenId`. Rows after `from` are discarded. Fails when
-	 * `from` or `position` is out of range, or the jump would exceed the
-	 * horizon.
+	 * Append one row from visible row `from`: copy every cell and its edge,
+	 * then replace `position` with `tokenId` and `edge`. Rows after `from`
+	 * are discarded. Fails when `from` or `position` is out of range, or the
+	 * jump would exceed the horizon.
 	 */
-	jump(from: number, position: number, tokenId: number): boolean {
+	jump(from: number, position: number, tokenId: number, edge = -1): boolean {
 		if (from < 0 || from > this._T) return false;
 		if (from >= this.maxSteps) return false;
 		if (position < 0 || position >= this.length) return false;
@@ -61,23 +75,33 @@ export class HandWalk {
 		const src = from * L;
 		const dst = (from + 1) * L;
 		this.buffer.copyWithin(dst, src, src + L);
+		this.edgeBuffer.copyWithin(dst, src, src + L);
 		this.buffer[dst + position] = tokenId;
+		this.edgeBuffer[dst + position] = edge;
 		this._T = from + 1;
 		return true;
 	}
 
 	/**
-	 * Append a full row from visible row `from`: copy every cell of `row`,
-	 * discard the future, and make the copy the new tail. Fails when `from`
-	 * is out of range, `row` is not length $L$, or the step would exceed
+	 * Append a full row from visible row `from`: copy every cell of `row`
+	 * and, when supplied, its edges; discard the future, and make the copy
+	 * the new tail. Without edges the new row is all `-1`. Fails when `from`
+	 * is out of range, a buffer is not length $L$, or the step would exceed
 	 * the horizon.
 	 */
-	append(from: number, row: Int32Array): boolean {
+	append(from: number, row: Int32Array, edges?: Int32Array): boolean {
 		if (from < 0 || from > this._T) return false;
 		if (from >= this.maxSteps) return false;
 		if (row.length !== this.length) return false;
+		if (edges && edges.length !== this.length) return false;
 
-		this.buffer.set(row, (from + 1) * this.length);
+		const dst = (from + 1) * this.length;
+		this.buffer.set(row, dst);
+		if (edges) {
+			this.edgeBuffer.set(edges, dst);
+		} else {
+			this.edgeBuffer.fill(-1, dst, dst + this.length);
+		}
 		this._T = from + 1;
 		return true;
 	}

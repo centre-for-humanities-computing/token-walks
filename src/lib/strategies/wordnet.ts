@@ -1,12 +1,14 @@
 import type {
 	NoiseStrategy,
 	Rng,
+	SampleTrace,
 	StrategyFactory,
 	StrategyResources,
 	StrategyInfo,
 } from './types.js';
 import type { KernelRow, TokenKernel } from './token-kernel.js';
-import type { WordNetResource } from '../wordnet/table.js';
+import type { NeighborListSource, NeighborListSourceEntry } from './neighbor-list.js';
+import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
 
 /**
  * Configuration for the WordNet strategy (no knobs).
@@ -96,20 +98,58 @@ export function createWordNetKernel(resource: WordNetResource): TokenKernel {
 
 	return {
 		getRow,
-		sampleStep(token: number, rng: Rng): number {
+		sampleStep(token: number, rng: Rng, trace?: SampleTrace): number {
+			if (trace) trace.edge = -1;
 			// Draw unconditionally so the kernel always consumes exactly one
 			// value, even when the row is empty.
 			const draw = rng();
 			const row = getRow(token);
 			if (row.ids.length === 0) return token;
 
+			let picked = row.ids.length - 1;
 			let cumulative = 0;
 			for (let i = 0; i < row.probs.length; i++) {
 				cumulative += row.probs[i]!;
-				if (draw < cumulative) return row.ids[i]!;
+				if (draw < cumulative) {
+					picked = i;
+					break;
+				}
+			}
+			if (trace) {
+				const index = rows[token];
+				if (index !== undefined && index >= 0) {
+					trace.edge = bundle.offsets[index]! + picked;
+				}
 			}
 			// Float round-off can leave the last boundary just short of 1.
-			return row.ids[row.ids.length - 1]!;
+			return row.ids[picked]!;
+		},
+	};
+}
+
+/**
+ * List the outbound edges of a token in bundle order, one per target token.
+ *
+ * Duplicate target ids are collapsed, keeping the first edge, so the
+ * inspector shows one chip per possible jump. The kernel still samples the
+ * full edge list, so a random jump can take another edge to the same token.
+ */
+export function createWordNetListProvider(table: WordNetTable): NeighborListSource {
+	return {
+		neighborsOf(token: number) {
+			const entries: NeighborListSourceEntry[] = [];
+			const seen = new Set<number>();
+			for (const relation of table.lookup(token)) {
+				if (seen.has(relation.target)) continue;
+				seen.add(relation.target);
+				entries.push({
+					id: relation.target,
+					category: relation.category,
+					synset: table.synset(relation.targetSynset)?.label,
+					edge: relation.edge,
+				});
+			}
+			return entries;
 		},
 	};
 }
@@ -133,12 +173,13 @@ export const createWordNet: StrategyFactory<WordNetConfig> = (
 		info: WORDNET_INFO,
 		config: {},
 
-		sampleStep(token: number, beta: number, rng: Rng): number {
+		sampleStep(token: number, beta: number, rng: Rng, trace?: SampleTrace): number {
+			if (trace) trace.edge = -1;
 			const coin = rng();
 			const draw = rng();
 			if (coin >= beta) return token;
 			if (!kernel) return token;
-			return kernel.sampleStep(token, (): number => draw);
+			return kernel.sampleStep(token, (): number => draw, trace);
 		},
 	};
 };

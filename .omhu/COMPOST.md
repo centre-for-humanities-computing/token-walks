@@ -102,3 +102,7 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - Promoted: WordNet relation rows as a neighbour provider to #91.
 - 2026-12-01 — The orphaned `neighbors` request, `queryNeighbors`, `buildNeighborGraph`, `GraphAccumulator` and `neighbor-graph.test.ts`; `truncateByWeight` and `NeighborGraphParams` stay for `union-graph` — 1 — plan 1 on #127
 - 2026-12-02 — Renaming `force-layout.ts` to `force-layout-large.ts` now that only the large layout lives there; the union graph's live import makes the rename churn — 1 — plan 1 on #128
+- 2026-12-02 — Grouping arc entries by category: bundle order keeps the stored-list paging honest — 1 — plan 1 on #91
+- 2026-12-02 — Turning on the WordNet full/union graph view — 1 — plan 1 on #91
+- 2026-12-02 — Sense-aware sampling or any per-sense token state — 1 — plan 1 on #91
+- 2026-12-02 — Antonym, entailment, similar-to: lexical relations without a synset pair — 1 — plan 1 on #91

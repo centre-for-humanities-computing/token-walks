@@ -53,7 +53,8 @@ import type {
 	TrajectoryWorkerPhase,
 } from './trajectory.protocol.js';
 import { buildNeighborGraph } from '../strategies/neighbor-graph.js';
-import { buildNeighborListPage } from '../strategies/neighbor-list.js';
+import { buildNeighborListPage, buildStepLabels } from '../strategies/neighbor-list.js';
+import { createWordNetListProvider } from '../strategies/wordnet.js';
 import type { NeighborGraphParams } from '../strategies/neighbor-graph.js';
 import { createWordNetTable } from '../wordnet/table.js';
 import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
@@ -692,11 +693,20 @@ async function handleNeighbors(
 async function handleNeighborsList(
 	msg: Extract<TrajectoryWorkerRequest, { kind: 'neighbors-list' }>,
 ): Promise<void> {
-	const { requestId, tokenizerId, strategyId, strategyConfig, vocabSize, tokenId, offset, limit } =
-		msg;
+	const {
+		requestId,
+		tokenizerId,
+		strategyId,
+		strategyConfig,
+		vocabSize,
+		tokenId,
+		offset,
+		limit,
+		trace,
+	} = msg;
 
 	try {
-		const { provider } = await resolveStrategyResource(
+		const { provider, wordnet } = await resolveStrategyResource(
 			strategyId,
 			strategyConfig,
 			tokenizerId,
@@ -704,8 +714,11 @@ async function handleNeighborsList(
 			vocabSize,
 		);
 		const tok = await loadTokenizer(tokenizerId);
+		// WordNet pages come from the bundle's edge rows, not from a distance
+		// provider, so they must not fill `graphParams` in the resolver.
+		const source = wordnet ? createWordNetListProvider(wordnet.table) : (provider ?? null);
 		const page = buildNeighborListPage(
-			provider ?? null,
+			source,
 			tokenId,
 			offset,
 			limit,
@@ -713,8 +726,13 @@ async function handleNeighborsList(
 		);
 		// Only neighbourhood pages carry the frozen flag.
 		if (page.hasNeighborhood) {
-			page.frozen = isFrozenToken(tokenId, { vocabSize, oovTokens: msg.oovTokens });
+			page.frozen = isFrozenToken(tokenId, {
+				vocabSize,
+				oovTokens: msg.oovTokens,
+				wordnetRows: wordnet?.rows,
+			});
 		}
+		if (wordnet && trace) page.stepLabels = buildStepLabels(wordnet.table, trace);
 
 		const response: TrajectoryWorkerResponse = {
 			kind: 'neighbors-list',
@@ -767,23 +785,27 @@ async function handleStep(msg: Extract<TrajectoryWorkerRequest, { kind: 'step' }
 			const frozen = wordnet
 				? wordnetFrozenMask(row, wordnet.rows)
 				: frozenMaskFor(row, vocabSize, msg.oovTokens);
-			const nextRow = sampleDiffuse(row, strategy, beta, rng, frozen);
+			const edges = new Int32Array(row.length);
+			const nextRow = sampleDiffuse(row, strategy, beta, rng, frozen, edges);
 			const response: TrajectoryWorkerResponse = {
 				kind: 'step',
 				requestId,
 				row: nextRow,
+				edges,
 			};
-			self.postMessage(response, { transfer: [nextRow.buffer] });
+			self.postMessage(response, { transfer: [nextRow.buffer, edges.buffer] });
 			return;
 		}
 
 		if (position === undefined) throw new RangeError('A flip needs a position.');
-		const tokenId = sampleFlip(row, position, strategy, rng);
+		const trace = { edge: -1 };
+		const tokenId = sampleFlip(row, position, strategy, rng, trace);
 
 		const response: TrajectoryWorkerResponse = {
 			kind: 'step',
 			requestId,
 			tokenId,
+			edge: trace.edge,
 		};
 		self.postMessage(response);
 	} catch (e: unknown) {

@@ -15,8 +15,8 @@
 		onflip?: () => void;
 		/** True when the hub's random jump cannot run. */
 		disabled?: boolean;
-		/** Called with a neighbour's token id when it is jumped to. */
-		onpick?: (id: number) => void;
+		/** Called with a neighbour's token id and sampled edge when jumped to. */
+		onpick?: (id: number, edge?: number) => void;
 		/** Append the next stored page; the window prefetches one ahead. */
 		onloadmore?: () => void;
 	}
@@ -118,7 +118,10 @@
 	</button>
 	{#each layout.entries as entry (entry.index)}
 		{@const e = entries[entry.index]!}
-		{@const text = e.label || `#${e.id}`}
+		<!-- Several lemmas can share one synset, so the token keeps each jump distinct. -->
+		{@const text = e.label || e.synset || `#${e.id}`}
+		{@const target = e.synset || e.label || `#${e.id}`}
+		{@const title = e.category ? `${e.category} → ${target}` : `${target} · distance ${e.dist}`}
 		<button
 			type="button"
 			class="arc-entry"
@@ -127,9 +130,9 @@
 			style:top={`${entry.cy}px`}
 			style:width={`${entry.box.width}px`}
 			style:height={`${entry.box.height}px`}
-			title="{text} · distance {e.dist}"
+			{title}
 			aria-label="Jump to token {text}"
-			onclick={() => onpick?.(e.id)}
+			onclick={() => onpick?.(e.id, e.edge)}
 		>
 			{text}
 		</button>

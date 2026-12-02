@@ -22,6 +22,17 @@
 export type Rng = () => number;
 
 /**
+ * Optional per-step provenance a tracing strategy writes into.
+ *
+ * `edge` is the sampled WordNet edge index, or `-1` when the step stayed
+ * put or the strategy has no edge to report. Passing a trace object never
+ * changes the draw count or order.
+ */
+export interface SampleTrace {
+	edge: number;
+}
+
+/**
  * Describes the stationary distribution of the Markov chain induced by
  * repeated application of the strategy at a fixed noise rate.
  *
@@ -80,9 +91,11 @@ export interface NoiseStrategy<Config = unknown> {
 	 * @param token - The current token id $x_t \in [0, K)$.
 	 * @param beta - The per-step noise rate $\beta_t \in (0, 1)$.
 	 * @param rng - A uniform RNG in $[0, 1)$.
+	 * @param trace - Optional sink for the sampled edge; never changes the
+	 *   draw count or order.
 	 * @returns The next token id $x_{t+1} \in [0, K)$.
 	 */
-	sampleStep(token: number, beta: number, rng: Rng): number;
+	sampleStep(token: number, beta: number, rng: Rng, trace?: SampleTrace): number;
 
 	/**
 	 * Return the local transition distribution for a given token at

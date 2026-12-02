@@ -30,6 +30,15 @@ describe('chainSteps', () => {
 		]);
 	});
 
+	it('attaches a title to the chip at its column step', () => {
+		const column = Int32Array.from([1, 1, 2]);
+		const titles = [undefined, undefined, 'hypernym → b (n.)'];
+		expect(chainSteps(column, ['a', 'a', 'b'], titles)).toEqual([
+			{ id: 1, label: 'a' },
+			{ id: 2, label: 'b', title: 'hypernym → b (n.)' },
+		]);
+	});
+
 	it('returns no steps for an empty column', () => {
 		expect(chainSteps(new Int32Array(0), [])).toEqual([]);
 	});

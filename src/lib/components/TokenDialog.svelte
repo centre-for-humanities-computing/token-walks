@@ -30,8 +30,8 @@
 		onflip?: () => void;
 		/** Close the inspector. */
 		onclose?: () => void;
-		/** Called with a neighbor's token id when it is jumped to. */
-		onpick?: (id: number) => void;
+		/** Called with a neighbor's token id and sampled edge when jumped to. */
+		onpick?: (id: number, edge?: number) => void;
 		/** Append the next page of the stored neighbourhood. */
 		onloadmore?: () => void;
 	}
@@ -131,7 +131,7 @@
 			{onloadmore}
 		/>
 	{/key}
-	<ChainStrip {column} {labels} />
+	<ChainStrip {column} {labels} titles={list?.stepLabels} />
 	<div class="dialog-scroll">
 		{#if list === null}
 			<p class="msg">Reading inspector…</p>

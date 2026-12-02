@@ -19,7 +19,7 @@
  * floor is `kernelRowToDense`.
  */
 
-import type { Rng } from './types.js';
+import type { Rng, SampleTrace } from './types.js';
 import type { DistanceSource } from './distance-source.js';
 import { clampTau } from './weight-family.js';
 import type { WeightFamily } from './weight-family.js';
@@ -33,9 +33,10 @@ export interface KernelRow {
 export interface TokenKernel {
 	/**
 	 * Sample $j \sim K_\tau(\cdot \mid \text{token})$ with the ergodicity
-	 * floor folded in. Draws exactly 1 rng value.
+	 * floor folded in. Draws exactly 1 rng value. A `trace` sink receives
+	 * the sampled row position, when the kernel is edge-backed.
 	 */
-	sampleStep(token: number, rng: Rng): number;
+	sampleStep(token: number, rng: Rng, trace?: SampleTrace): number;
 	/**
 	 * Sparse row of $K_\tau$: self excluded, probabilities sum to 1 over
 	 * `ids`. Empty (length 0) if the token has no neighbors in range.
@@ -102,7 +103,8 @@ export function createTokenKernel(
 	};
 
 	return {
-		sampleStep(token: number, rng: Rng): number {
+		sampleStep(token: number, rng: Rng, trace?: SampleTrace): number {
+			if (trace) trace.edge = -1;
 			const draw = rng();
 
 			// Ergodicity floor: with probability $\varepsilon$, uniform over vocab.

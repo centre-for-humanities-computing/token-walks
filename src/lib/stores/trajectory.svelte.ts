@@ -71,7 +71,9 @@ class TrajectoryStore {
 	/** Pending hand-walk step resolvers keyed by request id. */
 	private _pendingStepQueries = new Map<
 		number,
-		(result: { tokenId?: number; row?: Int32Array } | null) => void
+		(
+			result: { tokenId?: number; row?: Int32Array; edge?: number; edges?: Int32Array } | null,
+		) => void
 	>();
 	/** Listeners for union-graph responses (owned by the graph store). */
 	private _unionListeners = new Set<(msg: TrajectoryWorkerResponse) => void>();
@@ -181,9 +183,9 @@ class TrajectoryStore {
 	 * new tail. Returns false when there is no trail or the jump is out of
 	 * range.
 	 */
-	jump(position: number, tokenId: number): boolean {
+	jump(position: number, tokenId: number, edge = -1): boolean {
 		const trail = this._trail;
-		if (!trail || !trail.jump(this.t, position, tokenId)) return false;
+		if (!trail || !trail.jump(this.t, position, tokenId, edge)) return false;
 		this.trajectory = this._wrapTrail(trail);
 		this.t = trail.T;
 		return true;
@@ -222,8 +224,8 @@ class TrajectoryStore {
 	): Promise<boolean> {
 		const step = await this._sampleStep('flip', position, { ...opts, beta: 1 });
 		const tokenId = step?.result.tokenId;
-		if (tokenId === undefined) return false;
-		return this.jump(position, tokenId);
+		if (!step || tokenId === undefined) return false;
+		return this.jump(position, tokenId, step.result.edge);
 	}
 
 	/**
@@ -245,16 +247,16 @@ class TrajectoryStore {
 		const step = await this._sampleStep('diffuse', undefined, opts);
 		const row = step?.result.row;
 		if (!row) return false;
-		return this.append(row);
+		return this.append(row, step.result.edges);
 	}
 
 	/**
 	 * Append a full row from the visible row: copy every cell, discard the
 	 * future, and follow the new tail.
 	 */
-	append(row: Int32Array): boolean {
+	append(row: Int32Array, edges?: Int32Array): boolean {
 		const trail = this._trail;
-		if (!trail || !trail.append(this.t, row)) return false;
+		if (!trail || !trail.append(this.t, row, edges)) return false;
 		this.trajectory = this._wrapTrail(trail);
 		this.t = trail.T;
 		return true;
@@ -271,7 +273,9 @@ class TrajectoryStore {
 			oovTokens?: readonly string[];
 			beta: number;
 		},
-	): Promise<{ result: { tokenId?: number; row?: Int32Array } } | null> {
+	): Promise<{
+		result: { tokenId?: number; row?: Int32Array; edge?: number; edges?: Int32Array };
+	} | null> {
 		if (!browser || this.stepPending || !this._trail) return null;
 		const trail = this._trail;
 		const from = this.t;
@@ -282,7 +286,12 @@ class TrajectoryStore {
 
 		const requestId = ++this._stepRequestId;
 		this.stepPending = true;
-		const result = await new Promise<{ tokenId?: number; row?: Int32Array } | null>((resolve) => {
+		const result = await new Promise<{
+			tokenId?: number;
+			row?: Int32Array;
+			edge?: number;
+			edges?: Int32Array;
+		} | null>((resolve) => {
 			this._pendingStepQueries.set(requestId, resolve);
 			const msg: TrajectoryWorkerStepRequest = {
 				kind: 'step',
@@ -328,6 +337,7 @@ class TrajectoryStore {
 		const length = trail.length;
 		return {
 			rows,
+			edges: trail.edges,
 			T: trail.T,
 			length,
 			seed: this.seed,
@@ -401,6 +411,8 @@ class TrajectoryStore {
 		tokenId: number;
 		offset: number;
 		limit: number;
+		/** Column edge trace for the first page; omit on later pages. */
+		trace?: Int32Array;
 	}): Promise<NeighborListPage | null> {
 		if (!browser) {
 			return Promise.resolve(null);
@@ -488,7 +500,11 @@ class TrajectoryStore {
 			this._pendingStepQueries.delete(msg.requestId);
 			this.stepPending = false;
 			if (resolve) {
-				resolve(msg.kind === 'step' ? { tokenId: msg.tokenId, row: msg.row } : null);
+				resolve(
+					msg.kind === 'step'
+						? { tokenId: msg.tokenId, row: msg.row, edge: msg.edge, edges: msg.edges }
+						: null,
+				);
 			}
 			return;
 		}

@@ -8,6 +8,7 @@
 
 import type { TrajectorySpec } from '../engine/types.js';
 import type { ConnectivityReport } from '../engine/connectivity.js';
+import type { WordNetCategory } from '../wordnet/loader.js';
 
 // ---- Requests (main → worker) ----
 
@@ -79,6 +80,8 @@ export interface TrajectoryWorkerNeighborsListRequest {
 	offset: number;
 	/** Maximum number of rows to return. */
 	limit: number;
+	/** Column edge trace, one entry per step; the first page asks for it. */
+	trace?: Int32Array;
 }
 
 /**
@@ -274,6 +277,10 @@ export interface TrajectoryWorkerStepResultResponse {
 	tokenId?: number;
 	/** The sampled next row $x_{t+1}$, length $L$ (Diffuse). */
 	row?: Int32Array;
+	/** Bundle edge index of the sampled jump, or `-1` (Flip). */
+	edge?: number;
+	/** Per-position edge indices for the next row, or `-1` (Diffuse). */
+	edges?: Int32Array;
 }
 
 /** One row of the stored-neighbourhood list. */
@@ -282,8 +289,14 @@ export interface NeighborListEntry {
 	id: number;
 	/** Display string for the token, resolved by `tokenLabel`. */
 	label: string;
-	/** Raw provider distance (nearest first). */
-	dist: number;
+	/** Raw provider distance (nearest first); absent on edge-backed pages. */
+	dist?: number;
+	/** WordNet relation category of the sampled edge, if this is one. */
+	category?: WordNetCategory;
+	/** Decoded target synset label for the sampled edge. */
+	synset?: string;
+	/** Bundle index of the sampled edge. */
+	edge?: number;
 }
 
 /** One page of the stored-neighbourhood list. */
@@ -299,6 +312,8 @@ export interface NeighborListPage {
 	 * only on pages with a neighbourhood; provider-less pages omit it.
 	 */
 	frozen?: boolean;
+	/** Relation label per trace step, or absent where the step took no edge. */
+	stepLabels?: (string | undefined)[];
 }
 
 export interface TrajectoryWorkerNeighborsListResultResponse extends NeighborListPage {
