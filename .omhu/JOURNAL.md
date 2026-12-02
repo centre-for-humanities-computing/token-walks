@@ -65,3 +65,7 @@ Noticed: slice 2 measured 310 changed lines against the plan's ~150 estimate, mo
 ## 2026-12-02 — implement — did the split hold the churn down?
 
 Noticed: the walk's S1 crosses the cap and merges two deletions; the split above is the response, not a scope change.
+
+## 2026-12-02 — implement — the plan left the soil out of its slice count
+
+Noticed: plan 1 numbered three behavioral slices and no mechanical soil slice, so the soil lands as 4/4; the ~300-line estimate came in at 419 added / 77 deleted.
