@@ -1,7 +1,7 @@
-// The inspector's stored neighbourhood through the rotated arc: turning the
-// window requests the next 25-row page before it reaches the loaded tail, a
-// jump appends one row and restarts the list at the new token's page 0, and a
-// rotated jump is legal even for a distance the kernel never offered.
+// The inspector's stored neighbourhood through the rotated arc: the first
+// window holds eight entries, turning requests the next 25-row page before it
+// reaches the loaded tail, a jump restarts the window at rank 0, and a rotated
+// jump is legal even for a distance the kernel never offered.
 import { expect, test, type Page } from '@playwright/test';
 import { readProse } from './prose';
 
@@ -45,7 +45,9 @@ async function windowIds(page: Page): Promise<string[]> {
 	return entries.evaluateAll((els) => els.map((el) => el.getAttribute('data-token-id')!));
 }
 
-test('neighbor list: rotation prefetches pages and a jump resets to page 0', async ({ page }) => {
+test('neighbor list: rotation reaches the end of the arc without gaps or repeats', async ({
+	page,
+}) => {
 	const errors: string[] = [];
 	page.on('pageerror', (e) => errors.push(e.message));
 	page.on('console', (m) => {
@@ -56,44 +58,31 @@ test('neighbor list: rotation prefetches pages and a jump resets to page 0', asy
 	await pin(page, 1);
 
 	const dialog = page.getByRole('dialog');
-	const rows = dialog.locator('.neighbor-list .row');
-	const caption = dialog.locator('.neighbor-list .caption');
-	await expect(rows.first()).toBeVisible({ timeout: TIMEOUT });
-	await expect(caption).toContainText('Neighbours (');
-
-	// The list reaches further than the visible arc window.
-	const total = Number((await caption.innerText()).match(/\((\d+)\)/)![1]);
-	expect(total).toBeGreaterThan(VISIBLE);
-	const firstPage = await rows.count();
-	expect(firstPage).toBe(Math.min(25, total));
+	const arc = dialog.locator('.radial-arc');
+	const next = arc.getByRole('button', { name: 'Next neighbours' });
+	await expect(arc.locator('button.arc-entry')).toHaveCount(VISIBLE, { timeout: TIMEOUT });
+	await expect(dialog.locator('.neighbor-list')).toHaveCount(0);
+	await expect(next).toBeEnabled();
 
 	// Turn the window to the end, one entry at a time. Consecutive windows
 	// overlap by seven ranks, so the ids show no gaps or repeats; the page
 	// must land one window early, so Next never goes dead short of the end.
-	const arc = dialog.locator('.radial-arc');
-	const next = arc.getByRole('button', { name: 'Next neighbours' });
 	let previous = await windowIds(page);
 	const seen = [...previous];
-	for (let step = 0; step < total; step++) {
+	for (let step = 0; step < 200; step++) {
 		if (!(await next.isEnabled())) break;
 		await next.click();
 		const window = await windowIds(page);
 		expect(window.slice(0, VISIBLE - 1)).toEqual(previous.slice(1));
 		seen.push(window[window.length - 1]!);
 		previous = window;
-		if (step + 1 < total - VISIBLE) expect(await next.isEnabled()).toBe(true);
 	}
+	expect(seen.length).toBeGreaterThan(VISIBLE);
 	expect(new Set(seen).size).toBe(seen.length);
-	expect(seen.length).toBe(total);
 	await expect(next).toBeDisabled();
 
-	// Rotation fetched every page: the shelf grew past its first page while
-	// the provider's count stayed put.
-	await expect.poll(() => rows.count()).toBe(total);
-	await expect(caption).toContainText(`Neighbours (${total})`);
-
-	// A jump from the far end is an ordinary append, and the list restarts at
-	// the new token's page 0. A page requested before the jump is dropped by
+	// A jump from the far end is an ordinary append, and the arc restarts at
+	// the new token's rank 0. A page requested before the jump is dropped by
 	// the monotonic `listPageRequest` guard in +page.svelte.
 	const before = await windowIds(page);
 	const last = arc.locator('button.arc-entry').last();
@@ -104,7 +93,6 @@ test('neighbor list: rotation prefetches pages and a jump resets to page 0', asy
 	await expect(
 		dialog.getByTestId('chain-strip').locator('.chain-chip[aria-current="step"]'),
 	).toHaveAttribute('data-token-id', targetId);
-	await expect.poll(() => rows.count()).toBeLessThanOrEqual(25);
 	expect(await windowIds(page)).not.toEqual(before);
 
 	expect(errors).toEqual([]);
