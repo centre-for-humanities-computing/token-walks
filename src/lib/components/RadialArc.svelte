@@ -118,8 +118,10 @@
 	</button>
 	{#each layout.entries as entry (entry.index)}
 		{@const e = entries[entry.index]!}
-		{@const text = e.synset || e.label || `#${e.id}`}
-		{@const title = e.category ? `${e.category} → ${text}` : `${text} · distance ${e.dist}`}
+		<!-- Several lemmas can share one synset, so the token keeps each jump distinct. -->
+		{@const text = e.label || e.synset || `#${e.id}`}
+		{@const target = e.synset || e.label || `#${e.id}`}
+		{@const title = e.category ? `${e.category} → ${target}` : `${target} · distance ${e.dist}`}
 		<button
 			type="button"
 			class="arc-entry"
