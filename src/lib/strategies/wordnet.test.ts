@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { createRng } from '../engine/rng.js';
 import { fixtureBundle, fixtureWords as words, type FixtureEdge } from '../wordnet/test-fixture.js';
+import { WORDNET_CATEGORIES } from '../wordnet/loader.js';
 import { createWordNetTable, type WordNetResource } from '../wordnet/table.js';
-import { createWordNet, createWordNetKernel } from './wordnet.js';
+import {
+	createWordNet,
+	createWordNetKernel,
+	createWordNetListProvider,
+	resolveWordNetCategories,
+} from './wordnet.js';
 import type { Rng } from './types.js';
 
 /** [target, category] per lemma row. Category order is WORDNET_CATEGORIES. */
@@ -40,7 +46,7 @@ function mockRng(values: number[]): Rng & { calls: () => number } {
 }
 
 /** Naive cumulative-sum reference built directly from the CSR arrays. */
-function naiveSample(token: number, draw: number): number {
+function naiveSample(token: number, draw: number, selected?: Uint8Array): number {
 	const index = rows[token]!;
 	if (index < 0) return token;
 	const start = bundle.offsets[index]!;
@@ -49,18 +55,22 @@ function naiveSample(token: number, draw: number): number {
 	let nonEmpty = 0;
 	for (let e = start; e < end; e++) {
 		const category = bundle.categories[e]!;
+		if (selected && selected[category] === 0) continue;
 		if (perCategory[category] === 0) nonEmpty++;
 		perCategory[category]!++;
 	}
 	if (nonEmpty === 0) return token;
 
 	let cumulative = 0;
+	let last = token;
 	for (let e = start; e < end; e++) {
 		const category = bundle.categories[e]!;
+		if (selected && selected[category] === 0) continue;
+		last = bundle.targets[e]!;
 		cumulative += 1 / (nonEmpty * perCategory[category]!);
-		if (draw < cumulative) return bundle.targets[e]!;
+		if (draw < cumulative) return last;
 	}
-	return bundle.targets[end - 1]!;
+	return last;
 }
 
 describe('createWordNetKernel', () => {
@@ -117,6 +127,87 @@ describe('createWordNetKernel', () => {
 			for (let n = 0; n < 200; n++) {
 				const token = Math.floor(pick() * words.length);
 				expect(kernel.sampleStep(token, actual)).toBe(naiveSample(token, reference()));
+			}
+		}
+	});
+});
+
+describe('WordNet category selection', () => {
+	function selectedResource(categories?: readonly string[]): WordNetResource {
+		return {
+			table,
+			rows,
+			categories: resolveWordNetCategories(bundle.meta.categoryOrder, categories),
+		};
+	}
+
+	it('resolves names to the bundle order and falls back to all', () => {
+		expect(Array.from(resolveWordNetCategories(bundle.meta.categoryOrder, ['synonym']))).toEqual([
+			0, 0, 1, 0, 0,
+		]);
+		expect(Array.from(resolveWordNetCategories(bundle.meta.categoryOrder, undefined))).toEqual([
+			1, 1, 1, 1, 1,
+		]);
+		expect(Array.from(resolveWordNetCategories(bundle.meta.categoryOrder, ['unknown']))).toEqual([
+			1, 1, 1, 1, 1,
+		]);
+	});
+
+	it('honours one category alone before the equal-mass split', () => {
+		const kernel = createWordNetKernel(selectedResource(['hypernym']));
+		const row = kernel.getRow(0);
+		expect(Array.from(row.ids)).toEqual([1, 2]);
+		expect(Array.from(row.probs)).toEqual([0.5, 0.5]);
+
+		const trace = { edge: -1 };
+		expect(kernel.sampleStep(0, mockRng([0.1]), trace)).toBe(1);
+		expect(trace.edge).toBe(0);
+	});
+
+	it('stays on a row whose every edge is excluded and still consumes its draw', () => {
+		const rng = mockRng([0.9]);
+		expect(createWordNetKernel(selectedResource(['hypernym'])).sampleStep(2, rng)).toBe(2);
+		expect(rng.calls()).toBe(1);
+	});
+
+	it('filters the inspector before dedupe', () => {
+		const duplicateBundle = fixtureBundle([
+			[
+				[1, 1],
+				[1, 0],
+			],
+		]);
+		const duplicateTable = createWordNetTable(duplicateBundle, words);
+		const provider = createWordNetListProvider(
+			duplicateTable,
+			resolveWordNetCategories(duplicateBundle.meta.categoryOrder, ['hypernym']),
+		);
+		expect(provider.neighborsOf(0)).toEqual([
+			{
+				id: 1,
+				category: 'hypernym',
+				synset: 'dog (n.)',
+				edge: 1,
+			},
+		]);
+	});
+
+	it('matches a naive reference over random selections (seeded differential)', () => {
+		for (let seed = 1; seed <= 5; seed++) {
+			const chooser = createRng(seed * 211);
+			for (let round = 0; round < 8; round++) {
+				const categories = WORDNET_CATEGORIES.filter(() => chooser() < 0.5);
+				const selected = selectedResource(categories);
+				const kernel = createWordNetKernel(selected);
+				const actual = createRng(seed * 1000 + round);
+				const reference = createRng(seed * 1000 + round);
+				const pick = createRng(seed * 31 + round);
+				for (let n = 0; n < 200; n++) {
+					const token = Math.floor(pick() * words.length);
+					expect(kernel.sampleStep(token, actual)).toBe(
+						naiveSample(token, reference(), selected.categories),
+					);
+				}
 			}
 		}
 	});

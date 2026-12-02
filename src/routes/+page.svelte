@@ -58,7 +58,9 @@
 					? charOverlapStore.params
 					: id === 'embedding-knn'
 						? embeddingStore.params
-						: undefined,
+						: id === 'wordnet'
+							? { categories: ['hypernym'] }
+							: undefined,
 		) as Record<string, unknown>;
 	}
 

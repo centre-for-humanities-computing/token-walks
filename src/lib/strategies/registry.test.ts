@@ -165,6 +165,34 @@ describe('strategyConfigFor', () => {
 		expect(s.info.id).toBe('embedding-knn');
 		expect(typeof s.sampleStep).toBe('function');
 	});
+
+	it('returns the default empty config for wordnet', () => {
+		expect(strategyConfigFor('wordnet', 100)).toEqual({});
+		expect(strategyConfigFor('wordnet', 100, { categories: [] })).toEqual({});
+	});
+
+	it('returns empty config when every wordnet category is selected', () => {
+		expect(
+			strategyConfigFor('wordnet', 100, {
+				categories: ['hypernym', 'hyponym', 'synonym', 'meronym', 'holonym'],
+			}),
+		).toEqual({});
+	});
+
+	it('canonicalises a wordnet subset into bundle order', () => {
+		const config = strategyConfigFor('wordnet', 100, {
+			categories: ['synonym', 'hypernym'],
+		}) as { categories: string[] };
+		expect(config.categories).toEqual(['hypernym', 'synonym']);
+	});
+
+	it('drops unknown wordnet categories', () => {
+		const config = strategyConfigFor('wordnet', 100, {
+			categories: ['hypernym', 'unknown'],
+		}) as { categories: string[] };
+		expect(config.categories).toEqual(['hypernym']);
+		expect(strategyConfigFor('wordnet', 100, { categories: ['unknown'] })).toEqual({});
+	});
 });
 
 describe('identity strategy behavior', () => {

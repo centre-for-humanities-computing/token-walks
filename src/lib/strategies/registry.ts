@@ -7,6 +7,7 @@ import { createUniform } from './uniform.js';
 import { createEmbeddingKnn, EMBEDDING_KNN_INFO } from './embedding-knn.js';
 import { createWordNet, WORDNET_INFO } from './wordnet.js';
 import { EMBEDDING_KNN_DEFAULTS } from './embedding-knn-defaults.js';
+import { WORDNET_CATEGORIES } from '../wordnet/loader.js';
 
 /** All known strategies (metadata only — safe to import from UI code). */
 export const STRATEGIES: Record<string, StrategyInfo> = {
@@ -138,6 +139,16 @@ export function strategyConfigFor(
 			mode: _extra?.mode ?? 'set',
 			family: _extra?.family ?? 'exponential',
 		};
+	}
+	if (id === 'wordnet') {
+		// Canonical order comes from `WORDNET_CATEGORIES`, so the same
+		// selection always produces the same cache key. Unknown names drop;
+		// all five selected or none selected is the default empty config.
+		const requested = _extra?.categories;
+		if (!Array.isArray(requested)) return {};
+		const categories = WORDNET_CATEGORIES.filter((category) => requested.includes(category));
+		if (categories.length === 0 || categories.length === WORDNET_CATEGORIES.length) return {};
+		return { categories };
 	}
 	if (id === 'embedding-knn') {
 		// `maxDistance` uses `null` for "no cutoff" — `Infinity` is not
