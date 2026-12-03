@@ -49,6 +49,11 @@ export interface WordNetTable {
 export interface WordNetResource {
 	readonly table: WordNetTable;
 	readonly rows: Int32Array;
+	/**
+	 * Selected category mask, indexed by `bundle.meta.categoryOrder`.
+	 * Absent means every category is selected.
+	 */
+	readonly categories?: Uint8Array;
 }
 
 const LETTER = /\p{L}/u;

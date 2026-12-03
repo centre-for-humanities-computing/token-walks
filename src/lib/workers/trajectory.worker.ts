@@ -54,7 +54,7 @@ import type {
 } from './trajectory.protocol.js';
 import { buildNeighborGraph } from '../strategies/neighbor-graph.js';
 import { buildNeighborListPage, buildStepLabels } from '../strategies/neighbor-list.js';
-import { createWordNetListProvider } from '../strategies/wordnet.js';
+import { createWordNetListProvider, resolveWordNetCategories } from '../strategies/wordnet.js';
 import type { NeighborGraphParams } from '../strategies/neighbor-graph.js';
 import { createWordNetTable } from '../wordnet/table.js';
 import type { WordNetResource, WordNetTable } from '../wordnet/table.js';
@@ -389,7 +389,12 @@ async function resolveStrategyResource(
 		provider = embedding.provider;
 	} else if (strategyId === 'wordnet') {
 		const data = await ensureWordNetData(tokenizerId, onProgress);
-		wordnet = { table: data.table, rows: wordnetRows(data, oovTokens, vocabSize) };
+		const categories = (strategyConfig as { categories?: string[] }).categories;
+		wordnet = {
+			table: data.table,
+			rows: wordnetRows(data, oovTokens, vocabSize),
+			categories: resolveWordNetCategories(data.table.bundle.meta.categoryOrder, categories),
+		};
 	}
 
 	if (provider) {
@@ -716,7 +721,9 @@ async function handleNeighborsList(
 		const tok = await loadTokenizer(tokenizerId);
 		// WordNet pages come from the bundle's edge rows, not from a distance
 		// provider, so they must not fill `graphParams` in the resolver.
-		const source = wordnet ? createWordNetListProvider(wordnet.table) : (provider ?? null);
+		const source = wordnet
+			? createWordNetListProvider(wordnet.table, wordnet.categories)
+			: (provider ?? null);
 		const page = buildNeighborListPage(
 			source,
 			tokenId,

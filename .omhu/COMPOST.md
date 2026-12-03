@@ -33,7 +33,7 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-11-11 — DanNet as a second WordNet source — 1 — plan 1 on #92
 - 2026-11-11 — OOV lemma sources for words outside the 50k vocabulary — 1 — plan 1 on #92
 - 2026-11-11 — Namenet proper-noun relations — 1 — plan 1 on #92
-- 2026-11-11 — Direction/normalisation toggles for relation edges — 1 — plan 1 on #92
+- 2026-11-11 — Normalisation toggles for relation edges — 1 — plan 1 on #92
 - 2026-11-11 — Real OEWN export upload and pinned `WORDNET_DATASET_REVISION` — 1 — plan 1 on #92
 - 2026-11-11 — Runtime Morphy in TypeScript; morphology stays at export — 1 — plan 1 on #92
 - 2026-11-13 — A Python test harness for the WordNet exporter; CI is Node-only, so the decoder invariant is the checked half — 1 — plan 2 on #92
@@ -106,3 +106,7 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-02 — Turning on the WordNet full/union graph view — 1 — plan 1 on #91
 - 2026-12-02 — Sense-aware sampling or any per-sense token state — 1 — plan 1 on #91
 - 2026-12-02 — Antonym, entailment, similar-to: lexical relations without a synset pair — 1 — plan 1 on #91
+- 2026-12-02 — Per-category edge caps for the WordNet walk — 1 — plan 1 on #103
+- 2026-12-02 — Noun-only WordNet senses — 1 — plan 1 on #103
+- 2026-12-02 — An "All" reset button for WordNet category checkboxes; the five checkboxes are their own reset — 1 — plan 1 on #103
+- Promoted: direction half of relation-edge toggles to #103.
