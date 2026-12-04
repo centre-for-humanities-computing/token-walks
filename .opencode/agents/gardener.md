@@ -35,7 +35,7 @@ permissions:
   - action: shell
     resource: "node scripts/forge.mjs issue create *"
     effect: allow
-  # The gate, so `/tend` can check the tree before and after a move.
+  # Running the repository's one verify gate.
   - action: shell
     resource: "node scripts/verify.mjs"
     effect: allow
