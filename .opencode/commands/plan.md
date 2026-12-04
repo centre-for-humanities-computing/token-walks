@@ -6,16 +6,20 @@ agent: planner
 Plan `$ARGUMENTS`. The first token is the issue number; anything after it is a
 note from the human — an implementation surprise, a changed requirement, a review
 concern. You read and you speak; you edit no project files. The only thing you
-write is one comment on the issue, then you wait. Planning is optional — a
-trivial fix can go straight to implementation — so never invent a missing input;
+write is one comment on the issue, then you wait. Never invent a missing input;
 ask for it. The number is required; a note is not.
 
 ## Read, then speak first
 
 Fetch the issue with `node scripts/forge.mjs issue get <number> --json` and read
-its body, its acceptance criteria and its comments. Read the latest
-`<!-- walk -->` comment: its answers are decisions already made. When a fact the
-plan rests on may have moved, search the web with `websearch` and cite the URL.
+its body, its acceptance criteria, its comments and `AGENTS.md`'s purpose block.
+Read the latest `<!-- walk -->` comment: its answers are decisions already made.
+Read the newest `<!-- prototype` comment when there is one: its picked
+alternative is the design the Story names, built as an ordinary slice. Name only
+the pick, so the alternatives stay in the comment and the plan keeps to one page.
+With no prototype comment, plan as today.
+When a fact the plan rests on may have moved, search the web with `websearch` and
+cite the URL.
 
 Then read the current branch and its pull request. `git rev-parse --abbrev-ref
 HEAD` names the branch; `node scripts/forge.mjs pr find --head <branch> --json`
@@ -63,7 +67,10 @@ most about one page, with these sections in order:
 
 1. **Story** — one or two paragraphs in the issue's own words: it opens with
    the issue's **Show**, restated or added when the issue has none, then what
-   changes and why. Domain language, no signatures, no file lists.
+   changes and why. Domain language, no signatures, no file lists. It names the
+   audience in your own words and the purpose-block line it serves, from the
+   issue's Story when it has one and the block otherwise; with no block, say so
+   in one line and invent none.
 2. **Smallest version** — the smallest thing you can see, first: what it leaves
    out and the rough cost. Argue for anything beyond it; deletions count in its
    favour.
@@ -73,24 +80,27 @@ most about one page, with these sections in order:
 4. **Not doing** — what is deferred, one line each; each also gets a line in
    `.omhu/COMPOST.md` when the work lands.
 5. **Slices** — one sentence each, with kind (behavioral or mechanical) and a
-   scope sentence. Slice 1 is the walking skeleton: the thinnest end-to-end path
-   through the feature, runnable, with fake data where the real thing is missing;
-   each later slice replaces one fake and leaves the demo runnable. Pure
-   infrastructure is allowed only when it names the Show it unblocks. A refactor
-   is exempt: its Show is unchanged behaviour, proven by verify or a before/after
-   structural measure. One slice is one commit. Name the repo's churn cap once,
-   read from `.omhu.json`, and say the gate allows 25% over it before it stops.
+   scope sentence. Read the issue's milestone from its row in `issue search ""
+   --json`, then `issue get` each member for its `**Depends on:**` line; only
+   that milestone's first member — the one no other member depends on — opens
+   with a walking-skeleton Show: the thin end-to-end path through the
+   milestone's target, runnable, with fakes where the real thing is missing,
+   and each later slice replaces one fake. Every other issue plans its own
+   demos: slice 1 is a thin path, and every slice leaves something you can run.
+   Pure infrastructure is allowed only when it names the Show it unblocks. A
+   refactor is exempt: its Show is unchanged behaviour, proven by verify or a
+   before/after structural measure. One slice is one commit. Name the repo's
+   churn cap once, read from `.omhu.json`, and say the gate allows 25% over it
+   before it stops.
 6. **Net lines** — added and deleted, as an estimate.
 
 A revision plan uses the same sections, scoped to the review's blockers.
 
 ## Size gate
 
-If the plan needs more than four slices or more than about 500 changed lines,
-post a proposed split into follow-on issues instead of a plan: for each, a
-title, a one-sentence scope, the acceptance criteria it carries, its
-dependencies, and an estimate. Post it as a plain comment, with no plan marker,
-then stop.
+Run `node scripts/size.mjs <slices> <lines>` on the draft. If it prints
+`split`, stop: say which number the draft crosses and name `/cultivate <n>`.
+Compose no split here; the children come from that command.
 
 ## Post and stop
 

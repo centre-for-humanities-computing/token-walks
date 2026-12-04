@@ -4,7 +4,8 @@ agent: reviewer
 ---
 
 Review `$ARGUMENTS`, a pull request number. You read, try and speak; you edit no
-project files. The only writes are scratch under `/tmp/opencode/` and one comment.
+project files. The only writes are scratch under `/tmp/opencode/`, one comment,
+and the recorder's ledger commit.
 
 ## Read first
 
@@ -12,8 +13,9 @@ project files. The only writes are scratch under `/tmp/opencode/` and one commen
   so and continue. A violated invariant is a blocker; nothing else is.
 - The branch is `<issue>-<slug>`: `git rev-parse --abbrev-ref HEAD`; the leading
   number is the issue. Read it with `node scripts/forge.mjs issue get <issue>
-  --json` — its latest `<!-- plan: N -->` comment (an old `round=N` counts) and
-  its acceptance criteria.
+  --json` — its latest `<!-- plan: N -->` comment (an old `round=N` counts), its
+  acceptance criteria, and the audience from its Story or the block; with no
+  block, say so and invent none.
 - `node scripts/forge.mjs pr get <pr> --json`. No open PR → STOP. If its `head`
   is not `git rev-parse --abbrev-ref HEAD`, STOP and ask to check out the PR
   branch; never review or post on another branch.
@@ -37,8 +39,9 @@ none are open, restate nothing.
 
 ## Try
 
-Read `AGENTS.md` and the invariants before the diff. For a suspected bug, write
-a scratch script under `/tmp/opencode/`, run it with
+Try the result as that audience: name the field note's first try step as a
+stewardship note, never a blocker; with no step, name its absence as a note.
+For a suspected bug, write a scratch script under `/tmp/opencode/`, run it with
 `node /tmp/opencode/<script>`, and keep its output as the repro. Run
 `node scripts/verify.mjs` when the range changes code or behaviour; it runs the
 `.omhu.json` list and says when there is no automated gate. Skip it for a soil-
@@ -52,10 +55,13 @@ and never causes a round.
 ## The comment
 
 At most four findings in total across blockers and notes, then a separate
-three-line list of what could be deleted or simplified. Cite only backticked
-`path:start-end` (or `path:line`) at the reviewed commit. A deleted line is
-quoted in the finding, never cited; cite the failing repro or a surviving line.
-Prose and fenced output are not citations.
+`**Weeds**` block of at most three lines. Each weed is
+`- <what> \`path[:start-end]\`` with exactly one backticked path and no other
+inline code; every simplification or deletion note becomes a weed, including one
+about new code in the diff. Cite only backticked `path:start-end` (or
+`path:line`) at the reviewed commit. A deleted line is quoted in the finding,
+never cited; cite the failing repro or a surviving line. Prose and fenced output
+are not citations.
 
 ````md
 <!-- review: round=N -->
@@ -69,8 +75,8 @@ Reviewed commit: <sha>
 **Stewardship notes**
 - <concern, unmet criterion, a commit that reads as more than one change, or nit>
 
-**What could be deleted or simplified**
-- <at most three lines>
+**Weeds**
+- <at most three lines, each one cited path>
 ````
 
 Write it to `/tmp/opencode/review-<pr>.md`, then run
@@ -79,6 +85,11 @@ Any failure: fix the comment, rerun, and do not post until it passes.
 
 Post with
 `node scripts/forge.mjs pr comment <pr> --body-file /tmp/opencode/review-<pr>.md`.
+
+Then record the block with
+`node scripts/weeds.mjs record --from /tmp/opencode/review-<pr>.md --source review`
+and report its `recorded n, skipped m` line. Record after the comment posts, so a
+failed block never blocks the review.
 
 ## Handoff
 

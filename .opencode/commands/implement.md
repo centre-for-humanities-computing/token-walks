@@ -24,7 +24,9 @@ token `step` builds one slice and stops with a note.
    read `pr get <pr> --json` for the newest `<!-- review: round=N -->` and its
    `Verdict:`. No PR is fine: there is no review.
 4. Resume, do not restart. Read `git log --format=%B main..HEAD`. A commit's
-   `Plan: N` names the plan it answers; a commit with no `Plan:` is plan 1
+   `Plan: N` names the plan it answers; a commit with no `Plan:` and no
+   `Slice:` is a weeds commit (ledger only), not a legacy slice, so a weeds-only
+   branch resumes at slice 1; any other commit with no `Plan:` is plan 1
    (legacy). `Fixes: review N` answers review N and has no `Slice:`. The newest
    instruction — plan or review by its comment time — is current. For a plan N,
    take the highest `Slice: k/n` under `Plan: N` and resume at k+1 (1 when
@@ -77,7 +79,7 @@ Then for slice k of n:
    ```
 
    `Plan` is the number of the plan comment, or 1 when step 2 found the body is
-   its own plan; a legacy plan-less commit is also 1. A review fix replaces
+   its own plan; a legacy plan-less slice is also 1. A review fix replaces
    `Plan:` and `Slice:` with `Fixes: review N`, keeping `Kind:`. `Kind` is
    copied from the plan
    (`behavioral` or `mechanical`). Write the message to
@@ -89,13 +91,16 @@ Then for slice k of n:
 
 The last slice is the soil slice, `Kind: mechanical`: append the plan's Not
 doing lines to `.omhu/COMPOST.md`, delete the compost lines a `Tend:` body marks
-deleted and the line the issue's `**Compost:**` line names when it has one, leave
-a `Promoted:` line for the issue it was handed to, update `.omhu/MAP.md` only if
+deleted and the line the issue's `**Compost:**` line names when it has one,
+delete the `.omhu/WEEDS.md` lines the issue's `**Weeds:**` field quotes, matching
+their text exactly and never rewording them, leave a `Promoted:` line for the
+issue it was handed to, update `.omhu/MAP.md` only if
 the shape of the code changed, and include the plan's tending item if it named
 one. If the session held a `Noticed:` line, append it to `.omhu/JOURNAL.md` as
-this phase's entry, dated and in the human's words. Bump the version in
-`package.json` once, in this slice, by the block's rule: `feat` → minor,
-everything else → patch, a major only when the plan says so.
+this phase's entry, dated and in the human's words. Bump `VERSION` once, in this
+slice, by the block's rule: `feat` → minor, everything else → patch, a major
+only when the plan says so; `init` seeded it from `package.json` (or `0.1.0`),
+so it is there to bump, and copy it into `package.json` when there is one.
 
 ## Finish (no `step` only)
 

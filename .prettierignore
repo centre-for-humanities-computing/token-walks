@@ -22,6 +22,7 @@ package-lock.json
 .opencode/commands/dream.md
 .opencode/commands/implement.md
 .opencode/commands/plan.md
+.opencode/commands/prototype.md
 .opencode/commands/reflect.md
 .opencode/commands/retrospective.md
 .opencode/commands/review.md
@@ -29,12 +30,15 @@ package-lock.json
 .opencode/commands/walk.md
 scripts/cite-check.mjs
 scripts/forge.mjs
+scripts/git.mjs
 scripts/loop-state.mjs
 scripts/overview.mjs
 scripts/record.mjs
 scripts/reflect-facts.mjs
+scripts/size.mjs
 scripts/slice-check.mjs
 scripts/snapshot.mjs
 scripts/soil.mjs
 scripts/verify.mjs
+scripts/weeds.mjs
 # omhu:end

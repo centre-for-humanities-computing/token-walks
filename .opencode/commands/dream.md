@@ -1,5 +1,5 @@
 ---
-description: Dream a direction — read the repository, the backlog and the soil, fetch named pages, and offer new ideas; write issues, milestones or a Dream issue only when you say yes
+description: Dream a direction — read the repository, the backlog and the soil, fetch named pages, and offer new ideas; write a milestone and its issues, a standalone issue or a Dream issue only when you say yes
 agent: dreamer
 ---
 
@@ -29,20 +29,34 @@ mark what you recall as recollection. Model knowledge plus a few cited sources i
 the whole reach: do not build a scraping habit.
 
 Then present, in at most a screen: two or three directions the repository has not
-taken, the perspective or source behind each, and the open issue or deferred
-compost line it would change. Ask which, if any, to keep. Do not start writing.
+taken, each as one milestone-sized target — the demo you can run when it is done,
+and the two or three demos between — with the perspective or source behind it,
+the open issue or deferred compost line it would change, and who it serves in the
+purpose block's vocabulary: the primary, the secondary, or a new audience that
+wants a block edit from you. With no block, say so and invent none. Ask which, if
+any, to keep. Do not start writing.
 
 ## Keep only what the human picks
 
-Three outcomes, each after an explicit yes:
+Four outcomes, each after an explicit yes:
 
-- **Issues.** Write each body in the house shape of `/cultivate` — Story,
+- **A milestone.** The default: one target, its final demo, and the ordered set
+  of issues whose Shows are the demos along the way. Create the milestone first
+  with `milestone create --title "<title>" --description "<goal story>"`: the
+  description is the final demo as a story naming who it serves in one clause, and
+  the issues hold the technical specifics. Write every body in the house shape of
+  `/cultivate` — Story,
   **Show**, numbered acceptance criteria, Not doing, Open questions — to
-  `/tmp/opencode/dream-<slug>.md`, then `issue create`. Create a milestone first
-  with `milestone create --title "<title>" --description "<goal story>"` when one
-  is wanted: the description is the goal as a story, naming its first visible
-  thing, and the issues hold the technical specifics. Pass `--milestone "<title>"`
-  to every create.
+  `/tmp/opencode/dream-<slug>.md`, show the goal, the skeleton and each later
+  issue with its `Depends on:` before creating, and take one yes for the set.
+  Create the walking skeleton next: the thin end-to-end path through the target,
+  runnable, with fakes where the real thing is missing. Then create each later
+  issue in dependency order, writing the numbers already created into its
+  `**Depends on:**` line and passing `--milestone "<title>"` to every create; an
+  issue that needs one created after it gets an `issue edit` once that number
+  exists.
+- **A standalone issue.** The exception, when the idea is one demo and no
+  milestone: write it the same way and create it without `--milestone`.
 - **A soil change.** Write the body to `/tmp/opencode/dream-<theme>.md` and
   create one `Dream: <theme>` issue whose body is plan-shaped: Story, Size (n
   slices, about m changed lines; the repo's churn cap applies to every slice),

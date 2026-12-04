@@ -39,9 +39,10 @@ say what the issue is really about and what you would do, and only then write.
 List the open milestones once with `node scripts/forge.mjs milestone list --json`
 and keep them in view: they are the empty run's fourth source, the parent an
 issue is asked for, and the goals `milestone <n>` reads. Ask which one an issue
-belongs to; "none" is a real answer, a question rather than an argument. The
-chosen title rides on the create or edit command, and split children inherit the
-parent's milestone.
+belongs to, naming the goal it would advance; a free-text issue is asked that
+before "none" is accepted, and "none" is still a real answer, a question rather
+than an argument. The chosen title rides on the create or edit command, and split
+children inherit the parent's milestone.
 
 ## Milestone mode
 
@@ -53,18 +54,24 @@ evidence of what is already done.
 
 Name the missing pieces against the story, one line each: a capability the story
 names that no issue covers, a member whose acceptance criteria do not reach it,
-and a member whose body is still `TBD`. Also name a member that is invisible —
-it produces nothing you can see — and unblocks no Show; ask whether it belongs in
-this milestone, to move, merge or defer, and do not draft it as a gap. Then stop.
-Order the drafts so the first visible thing comes first: the gap whose issue makes
-it appear is named and drafted before the rest. On confirmation, cultivate
-each gap through The shape below, showing and confirming one draft at a time: a
-missing capability becomes an `issue create`, while a member that falls short is
-matured with `issue edit`. Pass `--milestone "<title>"` to every create; split
-children inherit it. When the conversation sharpens the goal, edit it with
-`milestone edit <n> --description <story>` and keep the technical specifics in
-the issues. When nothing is missing, say so plainly and create nothing: a
-milestone without gaps is finished, not a prompt to invent work.
+and a member whose body is still `TBD`. Also name a missing walking skeleton — no
+member is the thin end-to-end path through the target, runnable, with fakes where
+the real thing is missing — and a `Depends on:` that is absent on a member other
+than the skeleton, names a non-member, or closes a cycle. Name a member that is
+invisible — it produces nothing you can see — and unblocks no Show; ask whether
+it belongs in this milestone, to move, merge or defer, and do not draft it as a
+gap. Then stop.
+Order the drafts by the chain, not by what becomes visible first: the walking
+skeleton is named and drafted first, and each gap follows the members it depends
+on. On confirmation, cultivate each gap through The shape below, showing and
+confirming one draft at a time: a missing capability becomes an `issue create`,
+while a member that falls short is matured with `issue edit`. Pass
+`--milestone "<title>"` to every create; split children inherit it. When the
+conversation sharpens the goal, edit it with `milestone edit <n> --description <story>`,
+naming who it serves in one clause, and keep the technical specifics in the
+issues. When nothing is missing, say so
+plainly and create nothing: a milestone without gaps is finished, not a prompt
+to invent work.
 
 ## The shape
 
@@ -74,7 +81,9 @@ Write the title first, then the body in this order:
   or none. **Compost:** the one line it came from, when that is the source; a line
   named in an open issue's Compost line is already scheduled, not promoted again.
 - **Story.** One or two paragraphs in the issue's own words: what changes, why,
-  and how it lands.
+  and how it lands. It names who it serves in one clause — the block's primary,
+  the secondary, or a new audience that wants a block edit from you; with no
+  block, say so and invent none.
 - **Show.** What to run, look at or measure when it lands: a demonstration, a
   command's output, a table, a count, or a before/after diff. Pure infrastructure
   is allowed only when it names the Show it unblocks. Refactoring is exempt: its
@@ -88,12 +97,12 @@ Write the title first, then the body in this order:
 
 ## Size gate
 
-Four slices and about 400 changed lines is the ceiling. Larger work becomes a
-split into independently mergeable issues, each with a title, one-sentence scope,
-size, dependencies and the acceptance criteria it carries. For a new issue,
-confirmation creates the children; for an existing one, the parent is rewritten
-as a short umbrella naming them, and you say plainly that you must close it by
-hand. Never split silently.
+Run `node scripts/size.mjs <slices> <lines>` on the draft. If it prints
+`split`, make independently mergeable issues, each with a title, one-sentence
+scope, size, dependencies and the acceptance criteria it carries. Free text
+creates the umbrella issue first; an existing issue is rewritten as a short
+umbrella naming the children. Every child carries `**Part of:** #n`, and you
+say plainly that you must close the umbrella by hand. Never split silently.
 
 ## Confirm, then write
 
@@ -104,7 +113,8 @@ are never deleted — a newer numbered walk or plan supersedes, it does not eras
 
 On confirmation, write each body you showed to `/tmp/opencode/cultivate-<slug>.md`
 (or `-<n>.md` per child) and run the matching commands: one `issue create` for a
-single issue, one per child for a split, then `issue edit` the parent when it
+single issue; for a split, one `issue create` for the umbrella, one per child
+carrying `**Part of:** #<umbrella>`, then `issue edit` when the parent already
 exists. Pass `--milestone "<title>"` to every `issue create` and `issue edit`
 when a milestone was chosen.
 
