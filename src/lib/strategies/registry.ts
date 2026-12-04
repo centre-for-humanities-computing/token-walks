@@ -6,7 +6,9 @@ import { createLexical } from './lexical.js';
 import { createUniform } from './uniform.js';
 import { createEmbeddingKnn, EMBEDDING_KNN_INFO } from './embedding-knn.js';
 import { createWordNet, WORDNET_INFO } from './wordnet.js';
+import { CHAR_OVERLAP_DEFAULTS } from './char-overlap-defaults.js';
 import { EMBEDDING_KNN_DEFAULTS } from './embedding-knn-defaults.js';
+import { LEXICAL_DEFAULTS } from './lexical-defaults.js';
 import { WORDNET_CATEGORIES } from '../wordnet/loader.js';
 
 /** All known strategies (metadata only — safe to import from UI code). */
@@ -123,21 +125,21 @@ export function strategyConfigFor(
 	if (id === 'lexical') {
 		// Defaults; overridden by _extra when called from +page.svelte.
 		return {
-			maxDistance: _extra?.maxDistance ?? 2,
-			k: _extra?.k ?? 50,
-			epsilon: _extra?.epsilon ?? 0,
-			tau: _extra?.tau ?? 1.0,
-			family: _extra?.family ?? 'exponential',
+			maxDistance: _extra?.maxDistance ?? LEXICAL_DEFAULTS.maxDistance,
+			k: _extra?.k ?? LEXICAL_DEFAULTS.k,
+			epsilon: _extra?.epsilon ?? LEXICAL_DEFAULTS.epsilon,
+			tau: _extra?.tau ?? LEXICAL_DEFAULTS.tau,
+			family: _extra?.family ?? LEXICAL_DEFAULTS.family,
 		};
 	}
 	if (id === 'char-overlap') {
 		return {
-			maxDistance: _extra?.maxDistance ?? 0.5,
-			k: _extra?.k ?? 50,
-			epsilon: _extra?.epsilon ?? 0,
-			tau: _extra?.tau ?? 1.0,
-			mode: _extra?.mode ?? 'set',
-			family: _extra?.family ?? 'exponential',
+			maxDistance: _extra?.maxDistance ?? CHAR_OVERLAP_DEFAULTS.maxDistance,
+			k: _extra?.k ?? CHAR_OVERLAP_DEFAULTS.k,
+			epsilon: _extra?.epsilon ?? CHAR_OVERLAP_DEFAULTS.epsilon,
+			tau: _extra?.tau ?? CHAR_OVERLAP_DEFAULTS.tau,
+			mode: _extra?.mode ?? CHAR_OVERLAP_DEFAULTS.mode,
+			family: _extra?.family ?? CHAR_OVERLAP_DEFAULTS.family,
 		};
 	}
 	if (id === 'wordnet') {

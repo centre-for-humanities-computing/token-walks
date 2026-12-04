@@ -137,7 +137,7 @@ uniform floor over $K_{\text{eff}}$ rather than reading out of bounds.
 ## Notes
 
 - Recommended strategy defaults (matching the store and registry
-  fallback): `preprocess: 'mean-center'`, `tokenClass: 'word-initial'`,
+  fallback): `preprocess: 'mean-center'`, `tokenClass: 'any'`,
   `k: 20`, `tau: 0.1`, `epsilon: 0`, `family: 'exponential'`.
 - The browser applies the exported transforms; it never re-derives them.
 - Node has no `indexedDB`; `idb.ts` guards every call and `loader.ts`

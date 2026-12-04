@@ -8,7 +8,7 @@ describe('embeddingStore defaults', () => {
 			sourceId: 'gpt2',
 			preprocess: 'mean-center',
 			metric: 'cosine',
-			tokenClass: 'word-initial',
+			tokenClass: 'any',
 			excludeSpecial: true,
 			excludeUnused: true,
 			excludeByteFallback: true,

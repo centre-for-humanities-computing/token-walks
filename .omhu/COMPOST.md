@@ -110,3 +110,11 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-02 — Noun-only WordNet senses — 1 — plan 1 on #103
 - 2026-12-02 — An "All" reset button for WordNet category checkboxes; the five checkboxes are their own reset — 1 — plan 1 on #103
 - Promoted: direction half of relation-edge toggles to #103.
+- 2026-12-04 — Schedules and the one-step diffuse’s `beta` — #121 — 1 — plan 1 on #122
+- 2026-12-04 — WordNet’s category default and POS/sense constraint — #139; freeze filters — #118 — 1 — plan 1 on #122
+- 2026-12-04 — Default tokenizer, strategy, input text — first-load decisions; GPT-2/lexical keeps the embedding bundle lazy — 1 — plan 1 on #122
+- 2026-12-04 — `epsilon`, `k`, `tau`, preprocess, metric, exclusion flags — none is diffusion-only — 1 — plan 1 on #122
+- 2026-12-04 — Inspector top-p spread, and the arc’s window and paging — #132 — 1 — plan 1 on #122
+- 2026-12-04 — A “word-continuation” value; a continuation marker on the arc (later polish if the glue surprises readers) — 1 — plan 1 on #122
+- 2026-12-04 — A generic `defaultsWithOverrides` helper for the registry’s `??` chains — three strategies do not need it; a COMPOST line when this lands — 1 — plan 1 on #122
+- 2026-12-04 — The audit table in `DESIGN.md` — PR only, as the walk decided — 1 — plan 1 on #122
