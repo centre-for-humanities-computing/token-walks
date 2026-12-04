@@ -58,8 +58,8 @@ function reviewRounds(pr) {
 	if (!pr || !Array.isArray(pr.comments)) return null;
 	let rounds = 0;
 	for (const comment of pr.comments) {
-		const parsed = marker(comment?.body);
-		if (parsed?.kind === 'review') rounds = Math.max(rounds, parsed.round);
+		const found = marker(comment?.body);
+		if (found?.kind === 'review') rounds = Math.max(rounds, found.round);
 	}
 	return rounds;
 }

@@ -6,7 +6,9 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { pathToFileURL, URL } from 'node:url';
+
+import { git } from './git.mjs';
 
 export class ForgeError extends Error {
 	constructor(message, { code = 'error', status = 1, cause } = {}) {
@@ -66,7 +68,7 @@ function normalizeHost(host) {
 }
 
 function remoteUrl({ cwd, remote, gitRun }) {
-	const run = gitRun ?? ((args) => spawnSync('git', args, { cwd, encoding: 'utf8' }));
+	const run = gitRun ?? ((args) => git(cwd, args, { result: true }));
 	const result = run(['remote', 'get-url', remote]);
 	if (!result || result.status !== 0) return null;
 	return String(result.stdout ?? '').trim() || null;
@@ -94,7 +96,7 @@ export function tokenEnvFor(kind, cfg = {}) {
 	return null;
 }
 
-export function resolveForge({ cwd = process.cwd(), cfg = {}, env = process.env, gitRun } = {}) {
+export function resolveForge({ cwd = process.cwd(), cfg = {}, gitRun } = {}) {
 	const forge = isPlainObject(cfg) && Object.hasOwn(cfg, 'forge')
 		? (isPlainObject(cfg.forge) ? cfg.forge : {})
 		: (isPlainObject(cfg) ? cfg : {});
@@ -607,7 +609,7 @@ function mapCheckStatus(value) {
 	const state = String(value ?? '').toLowerCase();
 	if (state === 'success' || state === 'skipped') return 'pass';
 	if (state === 'failure' || state === 'error' || state === 'warning') return 'fail';
-	if (state === 'pending' || state === 'running' || state === 'queued') return 'pending';
+	if (state === 'pending' || state === 'expected' || state === 'running' || state === 'queued') return 'pending';
 	return 'unknown';
 }
 
@@ -622,7 +624,7 @@ function combinedStatus(checks) {
 	return checks.length ? 'fail' : 'unknown';
 }
 
-function execGh(ctx, args, { acceptStatus } = {}) {
+function execGh(ctx, args) {
 	const call = ctx.ghRun ?? ((argv, options) => spawnSync('gh', argv, {
 		cwd: ctx.cwd, encoding: 'utf8', ...options
 	}));
@@ -635,7 +637,7 @@ function execGh(ctx, args, { acceptStatus } = {}) {
 	if (!result || result.error) {
 		throw new ForgeError(`gh is not available: ${result?.error?.message ?? 'no result'}`, { code: 'auth', status: EXIT.auth });
 	}
-	if (result.status !== 0 && !acceptStatus?.(result)) {
+	if (result.status !== 0) {
 		const detail = String(result.stderr || result.stdout || 'gh failed').trim();
 		const auth = /auth|login|401|403|not logged/i.test(detail);
 		if (auth) {
@@ -905,29 +907,32 @@ const githubGh = {
 	},
 
 	async prChecks({ number }, ctx) {
-		// `gh pr checks --json` only landed in recent gh releases; 2.45 (the
-		// current distro build) rejects the flag. The rollup on `pr view` carries
-		// the same data and has been available for years, so read that and map it
-		// here the way the REST adapter already maps the same rows.
-		const result = execGh(ctx, ['pr', 'view', String(number), '--json', 'statusCheckRollup']);
-		const stdout = String(result.stdout ?? '').trim();
-		if (!stdout) return { status: 'unknown', checks: [] };
-		let rows;
-		try {
-			rows = JSON.parse(stdout).statusCheckRollup ?? [];
-		} catch (error) {
-			throw new ForgeError(`gh pr view returned invalid JSON: ${error.message}`, { code: 'operation', status: EXIT.operation });
-		}
-		if (!Array.isArray(rows) || !rows.length) return { status: 'unknown', checks: [] };
-		const checks = rows.map((row) => ({
-			name: row.name ?? row.context ?? '',
-			// A StatusContext reports `state`; a CheckRun reports status+conclusion.
-			status: row.state === undefined ? mapCheckRun(row) : mapCheckStatus(row.state),
-			url: row.detailsUrl ?? row.targetUrl ?? null
-		}));
+		// `gh pr checks --json` needs a recent gh, so read the same rollup
+		// through `gh pr view`, which older gh already carries.
+		const pull = ghJson(ctx, ['pr', 'view', String(number), '--json', 'statusCheckRollup']);
+		const rows = Array.isArray(pull.statusCheckRollup) ? pull.statusCheckRollup : [];
+		if (!rows.length) return { status: 'unknown', checks: [] };
+		const checks = rows.map(mapGhRollup);
 		return { status: combinedStatus(checks), checks };
 	}
 };
+
+// CheckRun rows carry `status` + `conclusion`; StatusContext rows carry
+// `context` + `state`. Both use the same words as the REST adapter.
+function mapGhRollup(row) {
+	if (row.state !== undefined) {
+		return {
+			name: row.context ?? row.name ?? '',
+			status: mapCheckStatus(row.state),
+			url: row.targetUrl ?? row.detailsUrl ?? null
+		};
+	}
+	return {
+		name: row.name ?? row.context ?? '',
+		status: mapCheckRun({ status: row.status, conclusion: row.conclusion }),
+		url: row.detailsUrl ?? row.targetUrl ?? null
+	};
+}
 
 function githubRestRequest(forge, token, path, { method = 'GET', body, fetchImpl } = {}) {
 	const headers = {
@@ -1189,17 +1194,27 @@ function mapCheckRun(run) {
 
 const githubAdapter = {};
 
+// Read verbs may retry over REST after a gh operation failure; writes may not,
+// because a failed write could already have landed.
+const GITHUB_READ_VERBS = new Set([
+	'issueGet', 'issueList', 'issueSearch',
+	'milestoneList', 'milestoneGet',
+	'prFind', 'prGet', 'prList', 'prCommits', 'prChecks'
+]);
+
 for (const [name, fn] of Object.entries(githubGh)) {
 	githubAdapter[name] = async (args, ctx) => {
 		if (ghAvailable(ctx)) {
 			try {
 				return await fn(args, ctx);
 			} catch (error) {
-				// Fall back to REST only when gh demonstrably could not run the
-				// verb (spawn/auth failure); a landed write is marked noFallback
-				// by the verb so the failure surfaces instead of a second write
-				// over REST (R1-B1).
-				if (error?.code !== 'auth' || error?.noFallback || !ctx.token) throw error;
+				// Fall back to REST when gh demonstrably could not run the
+				// verb: a spawn/auth failure, or an operation failure on a read
+				// verb. A landed write is marked noFallback by the verb so the
+				// failure surfaces instead of a second write over REST.
+				const fallback = error?.code === 'auth'
+					|| (error?.code === 'operation' && GITHUB_READ_VERBS.has(name));
+				if (!fallback || error?.noFallback || !ctx.token) throw error;
 			}
 		}
 		if (!ctx.token) {
@@ -1376,7 +1391,7 @@ export async function run(argv = [], {
 		json = parsed.json;
 		const call = buildCall(parsed);
 		if (call.help) return { code: EXIT.ok, stdout: usage(), stderr: '' };
-		forge = resolveForge({ cwd, cfg: loadForgeConfig(cwd), env, gitRun });
+		forge = resolveForge({ cwd, cfg: loadForgeConfig(cwd), gitRun });
 		token = resolveToken(forge, env, cwd);
 		const adapter = adapters[forge.kind];
 		if (!adapter) {
