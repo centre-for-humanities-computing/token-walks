@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { STRATEGIES, getStrategy, strategyConfigFor } from './index.js';
 import { CHAR_OVERLAP_DEFAULTS } from './char-overlap-defaults.js';
+import { EMBEDDING_KNN_DEFAULTS } from './embedding-knn-defaults.js';
 import { LEXICAL_DEFAULTS } from './lexical-defaults.js';
 
 const VALID_STATIONARY_VALUES = new Set(['uniform', 'point-mass', 'data-dependent', 'unknown']);
@@ -148,18 +149,8 @@ describe('strategyConfigFor', () => {
 		expect(config.mode).toBe('set');
 	});
 
-	it('defaults for embedding-knn use the retuned params', () => {
-		const config = strategyConfigFor('embedding-knn', 100) as Record<string, unknown>;
-		expect(config.maxDistance).toBe(null);
-		expect(config.excludeSpecial).toBe(true);
-		expect(config.excludeUnused).toBe(true);
-		expect(config.excludeByteFallback).toBe(true);
-		expect(config.tokenClass).toBe('any');
-		expect(config.preprocess).toBe('mean-center');
-		expect(config.k).toBe(20);
-		expect(config.tau).toBe(0.1);
-		expect(config.epsilon).toBe(0);
-		expect(config.family).toBe('exponential');
+	it('defaults for embedding-knn use the shared EMBEDDING_KNN_DEFAULTS', () => {
+		expect(strategyConfigFor('embedding-knn', 100)).toEqual(EMBEDDING_KNN_DEFAULTS);
 	});
 
 	it('honors _extra for embedding-knn', () => {
