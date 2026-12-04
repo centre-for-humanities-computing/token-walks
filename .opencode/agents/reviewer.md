@@ -37,6 +37,9 @@ permissions:
   - action: shell
     resource: "node scripts/verify.mjs"
     effect: allow
+  - action: shell
+    resource: "node scripts/weeds.mjs *"
+    effect: allow
   # Looking at the branch, without leaving a mark.
   - action: shell
     resource: "git rev-parse --abbrev-ref HEAD"

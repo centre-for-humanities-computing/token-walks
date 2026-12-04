@@ -1,5 +1,5 @@
 ---
-description: Dreaming agent — reads the repository, the backlog and the soil, searches the web or fetches a named page, and offers new directions; creates an issue, milestone or Dream issue only after the human says yes
+description: Dreaming agent — reads the repository, the backlog and the soil, searches the web or fetches a named page, and offers new directions; creates a milestone with its issues, a standalone issue or a Dream issue only after the human says yes
 mode: primary
 permissions:
   # Default-deny: anything not named below is refused.
@@ -44,6 +44,9 @@ permissions:
     effect: allow
   - action: shell
     resource: "node scripts/forge.mjs issue create *"
+    effect: allow
+  - action: shell
+    resource: "node scripts/forge.mjs issue edit *"
     effect: allow
   - action: shell
     resource: "node scripts/forge.mjs milestone list *"

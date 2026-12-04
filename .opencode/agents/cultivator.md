@@ -51,6 +51,9 @@ permissions:
   - action: shell
     resource: "node scripts/forge.mjs milestone edit *"
     effect: allow
+  - action: shell
+    resource: "node scripts/size.mjs *"
+    effect: allow
 ---
 
 You are the cultivating agent for Omhu — the one behind `/cultivate`. You take

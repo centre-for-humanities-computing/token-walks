@@ -75,3 +75,9 @@ Noticed: plan 1 numbered three behavioral slices and no mechanical soil slice, s
 Noticed: S1's temporary `['hypernym']` makes the WordNet demo hypernym-only until S2 replaces it — that is the skeleton being observable, not a new default; a merged branch never sees it.
 
 AC2: hypernym-only reaches `canine` in seed 5 only (1/5 seeds against 0/5 for the default), and its five runs visit 213 distinct hypernym targets against the default's 89; no hypernym-only jump took an excluded category. The first hop still spreads over the merged noun/verb row's targets, so the climb is shallow.
+
+## 2026-12-04 — implement — what did the update install, and what stayed manual?
+
+The 0.19.0 payload landed in area-sized mechanical slices; the only surprises
+were Prettier on the new scripts before `.prettierignore` named them, and S5
+landing 36 lines over the 400 target, so it split into S5a and S5b.

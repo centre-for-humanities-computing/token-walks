@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 // Print one snapshot of the project: branch and git state, each open issue's
-// loop stage, and the three soil files. It stores nothing and reads no secret;
+// loop stage, and the four soil files. It stores nothing and reads no secret;
 // forge access is a subprocess call to `forge.mjs --json`.
 import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
@@ -121,7 +121,7 @@ export function formatText(snapshot) {
 		const slice = issue.slice ? `${issue.slice.done}/${issue.slice.total}` : '-';
 		lines.push(`#${issue.number}  ${issue.stage}  ${slice}  ${issue.lastActivity ?? '-'}  ${issue.title}`.trimEnd());
 	}
-	lines.push(`soil  journal ${soil.journal.length}  compost ${soil.compost.length}  map ${soil.map.length}`);
+	lines.push(`soil  journal ${soil.journal.length}  compost ${soil.compost.length}  map ${soil.map.length}  weeds ${soil.weeds.length}`);
 	if (snapshot.error) lines.push(`error  ${snapshot.error}`);
 	return lines.join('\n');
 }

@@ -97,20 +97,23 @@ These are load-bearing; breaking them silently breaks the math.
 - **The issue is the plan.** Walk notes and plans are marked comments on the
   forge issue; there are no plan files and no round folders.
 - **No litter.** The durable record is the issue, the PR, the commits with
-  `Plan:` / `Slice:` / `Fixes:` / `Kind:` trailers, and the three soil files.
+  `Plan:` / `Slice:` / `Fixes:` / `Kind:` trailers, and the soil files.
 - **Soil is edited in place.** `.omhu/MAP.md`, `.omhu/JOURNAL.md`,
-  `.omhu/COMPOST.md` and this file change in the issue's last slice, as a diff
-  you can read.
+  `.omhu/COMPOST.md`, `.omhu/WEEDS.md` and this file change in the issue's last
+  slice, as a diff you can read. One exception: a weed may be recorded on the
+  branch where it was found, in its own `Kind: mechanical` commit.
 - **Version at the soil slice.** One bump per issue, in its last slice: `feat`
-  → minor, anything else → patch, a major only when the plan says so. The number
-  lives in `package.json`. Tags and releases stay the human's act.
+  → minor, anything else → patch, a major only when the plan says so. `init`
+  seeds the root `VERSION` once from the consumer's `package.json`, or `0.1.0`
+  when there is none; `VERSION` is the number, and copy it into `package.json`
+  when there is one. Tags and releases stay the human's act.
 - **Short prompts.** Prompts should be as concise as they can be; when a cheap
   model fails a step, move it into a script or a check rather than into more
   prose.
 - **Agents are permission shapes, not commands.** `/cultivate` uses `cultivator`,
-  `/dream` uses `dreamer`, `/walk` and `/plan` share `planner`, `/implement` runs
-  as `build`, `/review` uses `reviewer`, `/reflect` and `/retrospective` share
-  `reflector`, and `/tend` uses `gardener`.
+  `/dream` uses `dreamer`, `/walk`, `/prototype` and `/plan` share `planner`,
+  `/implement` runs as `build`, `/review` uses `reviewer`, `/reflect` and
+  `/retrospective` share `reflector`, and `/tend` uses `gardener`.
 - **Prompts match permissions.** A command's prompt names the shell commands its
   agent may run, so the first attempt is not a denial; keep the allow list and
   the prose aligned.
@@ -139,3 +142,9 @@ This is a hobby/research project maintained in spare hours by one person.
   instead of building it: a sentence or two on one line, no continuation lines.
 
 <!-- omhu:end -->
+
+## Purpose and audience
+
+- Who is this for: primary, secondary, not for?
+- What counts as yield here?
+- When they conflict, which wins?

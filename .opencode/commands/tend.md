@@ -6,11 +6,16 @@ agent: gardener
 Tend `$ARGUMENTS`: a path (`scripts/`, one file), a theme (`the prompts`), or
 nothing for the whole repository. You simplify code that already behaves: delete,
 merge, rename, extract, move — no new capability, dependency or observable
-change, and `node scripts/verify.mjs` green before and after. You read and
-speak, then wait.
+change, and `node scripts/verify.mjs` green before and after. You read and speak,
+then wait.
 
 ## Read first
 
+- `.omhu/WEEDS.md` before anything else: the wrongness found in passing, oldest
+  first. A bare `/tend` starts from these lines, filtered by the path or theme
+  when you name one; when the ledger is empty, or the human asks you to roam,
+  read the code for a pick. If a line's path no longer exists, deleting the dead
+  line is the first pick.
 - `.omhu/MAP.md`, and the last five entries of `.omhu/JOURNAL.md`.
 - The `.omhu/COMPOST.md` lines in scope: those matching the path or theme, or all
   of them when `$ARGUMENTS` is empty.
@@ -32,9 +37,12 @@ The proposal is at most three picks, one screen, each naming:
 - the rough churn, added and deleted lines — a move counts both sides;
 - the risk of being wrong — what breaks if the pick is mistaken.
 
+A pick drawn from the ledger quotes its line verbatim.
+
 A pick may add a few lines to remove a name, a concept or a hop the reader was
 carrying; it may not add a concept. New capability is a grow issue, not a pick.
-If nothing is worth simplifying, say so and stop: no issue, no note, no branch.
+If nothing is worth simplifying, say "nothing to tend" and stop: no issue, no
+note, no branch.
 
 ## Settle the compost in scope
 
@@ -66,14 +74,17 @@ The body is the plan `/implement` grows, in `/cultivate`'s order:
   every slice. **Depends on:** the issues it needs,
   or none. **Compost:** the deleted lines, each with what was decided; anything
   unmentioned was kept. **Promoted:** the lines handed to `/cultivate <line>`,
-  which stay in `.omhu/COMPOST.md` until that issue lands.
+  which stay in `.omhu/COMPOST.md` until that issue lands. **Weeds:** the ledger
+  lines this pass takes, one per line, exactly as `.omhu/WEEDS.md` holds them —
+  leading `- ` and all, never the `list` output's `age Nd` — so `/implement` can
+  delete them by exact text in the soil slice.
 - **Story.** What this pass looked at, and why these picks.
 - **Acceptance criteria.** Numbered AC1…, each observable by a test, a command or
   a named observation; a pick that adds lines earns a reader's-gain observation.
 - **Slices.** One line per pick: the subject, one sentence, and `(mechanical)`.
   Every slice is `Kind: mechanical`: behaviour is preserved,
-  `node scripts/verify.mjs` is green before and after. A move is churn, not
-  growth; the cap counts both sides of a move. Exceed the cap only with your say-so in the slice line.
+  `node scripts/verify.mjs` is green before and after. A move is churn, not growth; the cap counts both
+  sides of a move. Exceed the cap only with your say-so in the slice line.
 - **Not doing.** One line each; they reach `.omhu/COMPOST.md` with the work.
 
 Then say the issue number and stop; `/implement <number>` owns the branch, the

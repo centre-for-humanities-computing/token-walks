@@ -4,7 +4,7 @@
 // A slice is the working tree since the last commit. The script stages that
 // tree so commits contain exactly the slice, then reports added + deleted
 // lines. It never commits.
-import { spawnSync } from 'node:child_process';
+import { git } from './git.mjs';
 import { pathToFileURL } from 'node:url';
 
 import { loadConfig } from './forge.mjs';
@@ -55,17 +55,6 @@ export function parseArgs(argv = []) {
 
 const fail = (message, code = EXIT.fail) => ({ code, stdout: '', stderr: `slice-check: ${message}\n` });
 
-function git(args, { cwd, env } = {}) {
-	const result = spawnSync('git', args, {
-		cwd,
-		env,
-		encoding: 'utf8',
-		stdio: ['ignore', 'pipe', 'pipe']
-	});
-	if (result.error) throw new Error(`git could not run: ${result.error.message}`);
-	return result;
-}
-
 export function runSliceCheck(argv = [], { cwd = process.cwd(), env = process.env } = {}) {
 	let options;
 	try {
@@ -86,8 +75,12 @@ export function runSliceCheck(argv = [], { cwd = process.cwd(), env = process.en
 	if (!Number.isFinite(budget) || budget < 0) {
 		return fail('no budget; pass --budget or set "sliceBudget" in .omhu.json');
 	}
-	const index = git(['diff', '--cached', '--quiet'], { cwd, env });
+	const run = (args) => git(cwd, args, { result: true, stdio: ['ignore', 'pipe', 'pipe'], env });
+
+	const index = run(['diff', '--cached', '--quiet']);
+	if (index.error) return fail(`git could not run: ${index.error.message}`);
 	if (index.status !== 0) {
+		if (index.stderr.trim()) return fail('not a git repository (or git could not read the index)');
 		return fail('the index already has staged changes; commit or unstage them first');
 	}
 
@@ -95,9 +88,9 @@ export function runSliceCheck(argv = [], { cwd = process.cwd(), env = process.en
 	if (verify.code !== EXIT.ok) return verify;
 	const gate = verify.stdout;
 
-	const add = git(['add', '-A'], { cwd, env });
+	const add = run(['add', '-A']);
 	if (add.status !== 0) return fail(`could not stage the working tree\n${add.stderr ?? ''}`);
-	const stat = git(['diff', '--cached', '--numstat'], { cwd, env });
+	const stat = run(['diff', '--cached', '--numstat']);
 	if (stat.status !== 0) return fail(`could not read the staged diff\n${stat.stderr ?? ''}`);
 
 	let added = 0;
@@ -111,7 +104,7 @@ export function runSliceCheck(argv = [], { cwd = process.cwd(), env = process.en
 	const limit = Math.floor(budget * 1.25);
 	const summary = `slice-check: ${added} added, ${deleted} deleted, ${churn} changed; budget ${budget} (limit ${limit})\n`;
 	if (churn > limit) {
-		git(['reset', '-q'], { cwd, env });
+		run(['reset', '-q']);
 		return {
 			code: EXIT.budget,
 			stdout: `${gate}${summary}`,
