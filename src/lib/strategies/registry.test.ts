@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { STRATEGIES, getStrategy, strategyConfigFor } from './index.js';
+import { CHAR_OVERLAP_DEFAULTS } from './char-overlap-defaults.js';
+import { LEXICAL_DEFAULTS } from './lexical-defaults.js';
 
 const VALID_STATIONARY_VALUES = new Set(['uniform', 'point-mass', 'data-dependent', 'unknown']);
 
@@ -129,6 +131,21 @@ describe('strategyConfigFor', () => {
 			family: string;
 		};
 		expect(config.family).toBe('power-law');
+	});
+
+	it('defaults lexical to the shared LEXICAL_DEFAULTS', () => {
+		expect(strategyConfigFor('lexical', 100)).toEqual(LEXICAL_DEFAULTS);
+	});
+
+	it('defaults char-overlap to the shared CHAR_OVERLAP_DEFAULTS', () => {
+		expect(strategyConfigFor('char-overlap', 100)).toEqual(CHAR_OVERLAP_DEFAULTS);
+	});
+
+	it('honors _extra.mode for char-overlap', () => {
+		const config = strategyConfigFor('char-overlap', 100, { mode: 'set' }) as {
+			mode: string;
+		};
+		expect(config.mode).toBe('set');
 	});
 
 	it('defaults for embedding-knn use the retuned params', () => {

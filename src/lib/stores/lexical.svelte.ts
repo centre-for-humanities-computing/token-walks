@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { LEXICAL_DEFAULTS } from '$lib/strategies/lexical-defaults.js';
 import type { WeightFamilyId } from '$lib/strategies/weight-family.js';
 
 export type LexicalStatus = 'idle' | 'ready';
@@ -13,15 +14,15 @@ export type LexicalStatus = 'idle' | 'ready';
  */
 class LexicalStore {
 	/** Maximum edit distance for neighbor inclusion. */
-	maxDistance: number = $state(2);
+	maxDistance: number = $state(LEXICAL_DEFAULTS.maxDistance);
 	/** Maximum neighbors per token. */
-	k: number = $state(50);
+	k: number = $state(LEXICAL_DEFAULTS.k);
 	/** Ergodicity floor $\varepsilon$. */
-	epsilon: number = $state(0);
+	epsilon: number = $state(LEXICAL_DEFAULTS.epsilon);
 	/** Softmax temperature $\tau$. */
-	tau: number = $state(1.0);
+	tau: number = $state(LEXICAL_DEFAULTS.tau);
 	/** Weight family for the kernel. */
-	family: WeightFamilyId = $state('exponential');
+	family: WeightFamilyId = $state(LEXICAL_DEFAULTS.family);
 
 	/** Status: `'idle'` until first use, then `'ready'`. */
 	status: LexicalStatus = $state('idle');

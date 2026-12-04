@@ -1,4 +1,5 @@
 import { browser } from '$app/environment';
+import { CHAR_OVERLAP_DEFAULTS } from '$lib/strategies/char-overlap-defaults.js';
 import type { CharOverlapMode } from '$lib/strategies/char-overlap-model.js';
 import type { WeightFamilyId } from '$lib/strategies/weight-family.js';
 
@@ -16,17 +17,17 @@ export type CharOverlapStatus = 'idle' | 'ready';
  */
 class CharOverlapStore {
 	/** Minimum Jaccard similarity for neighbor inclusion (in $[0, 1]$). */
-	minSimilarity: number = $state(0.5);
+	minSimilarity: number = $state(1 - CHAR_OVERLAP_DEFAULTS.maxDistance);
 	/** Maximum neighbors per token. */
-	k: number = $state(50);
+	k: number = $state(CHAR_OVERLAP_DEFAULTS.k);
 	/** Ergodicity floor $\varepsilon$. */
-	epsilon: number = $state(0);
+	epsilon: number = $state(CHAR_OVERLAP_DEFAULTS.epsilon);
 	/** Softmax temperature $\tau$. */
-	tau: number = $state(1.0);
+	tau: number = $state(CHAR_OVERLAP_DEFAULTS.tau);
 	/** Distance mode: `'set'` (distinct chars) or `'multiset'` (count-aware). */
-	mode: CharOverlapMode = $state('multiset');
+	mode: CharOverlapMode = $state(CHAR_OVERLAP_DEFAULTS.mode);
 	/** Weight family for the kernel. */
-	family: WeightFamilyId = $state('exponential');
+	family: WeightFamilyId = $state(CHAR_OVERLAP_DEFAULTS.family);
 
 	/** Status: `'idle'` until first use, then `'ready'`. */
 	status: CharOverlapStatus = $state('idle');
