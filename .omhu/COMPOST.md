@@ -118,3 +118,7 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-04 — A “word-continuation” value; a continuation marker on the arc (later polish if the glue surprises readers) — 1 — plan 1 on #122
 - 2026-12-04 — A generic `defaultsWithOverrides` helper for the registry’s `??` chains — three strategies do not need it; a COMPOST line when this lands — 1 — plan 1 on #122
 - 2026-12-04 — The audit table in `DESIGN.md` — PR only, as the walk decided — 1 — plan 1 on #122
+- 2026-12-04 — An upstream `init`/update migration in Omhu that seeds a consumer's ledger, `VERSION` and size keys — the walk files that as an Omhu issue; this checkout is seeded by hand — 1 — plan 1 on #140
+- 2026-12-04 — Auto-creating a missing weed ledger in `weeds.mjs record` — a clean, existing ledger stays a deliberate precondition — 1 — plan 1 on #140
+- 2026-12-04 — A new unit or e2e harness for the workflow scripts — the repo's verify gate is the check, and no app code changes — 1 — plan 1 on #140
+- 2026-12-04 — Rewriting the app docs around the Omhu block — only the workflow files move — 1 — plan 1 on #140
