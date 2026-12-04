@@ -137,7 +137,7 @@ describe('strategyConfigFor', () => {
 		expect(config.excludeSpecial).toBe(true);
 		expect(config.excludeUnused).toBe(true);
 		expect(config.excludeByteFallback).toBe(true);
-		expect(config.tokenClass).toBe('word-initial');
+		expect(config.tokenClass).toBe('any');
 		expect(config.preprocess).toBe('mean-center');
 		expect(config.k).toBe(20);
 		expect(config.tau).toBe(0.1);
