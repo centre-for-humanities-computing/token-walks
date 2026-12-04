@@ -6,8 +6,9 @@
 // repro transcript cannot invent a citation; prose is ignored too, because only
 // inline code is evidence.
 import { readFileSync } from 'node:fs';
-import { spawnSync } from 'node:child_process';
 import { pathToFileURL } from 'node:url';
+
+import { git } from './git.mjs';
 
 export const EXIT = { ok: 0, citation: 1, error: 2 };
 
@@ -65,21 +66,15 @@ export function parseCitation(span) {
 	return { path: match[1], start, end: match[3] === undefined ? start : Number(match[3]) };
 }
 
-function git(args, cwd) {
-	const result = spawnSync('git', args, { cwd, encoding: 'utf8' });
-	if (result.error) throw new Error(`git could not run: ${result.error.message}`);
-	return result;
-}
-
 function lineCount(markdown) {
 	return markdown === '' ? 0 : markdown.replace(/\n$/, '').split('\n').length;
 }
 
 function checkOne(commit, { path, start, end }, cwd) {
-	const type = git(['cat-file', '-t', `${commit}:${path}`], cwd);
+	const type = git(cwd, ['cat-file', '-t', `${commit}:${path}`], { result: true });
 	if (type.status !== 0) return `\`${path}\` does not exist at ${commit}`;
 	if (type.stdout.trim() !== 'blob') return `\`${path}\` is not a file at ${commit}`;
-	const content = git(['show', `${commit}:${path}`], cwd);
+	const content = git(cwd, ['show', `${commit}:${path}`], { result: true });
 	if (content.status !== 0) return `\`${path}\` could not be read at ${commit}`;
 	if (start < 1 || end < start) return `\`${path}:${start}-${end}\` is not a line range`;
 	const lines = lineCount(content.stdout);
@@ -112,7 +107,7 @@ export function main() {
 		return;
 	}
 	const cwd = process.cwd();
-	const resolved = git(['rev-parse', '--verify', `${commit}^{commit}`], cwd);
+	const resolved = git(cwd, ['rev-parse', '--verify', `${commit}^{commit}`], { result: true });
 	if (resolved.status !== 0) {
 		process.stderr.write(`cite-check: cannot resolve commit ${commit}\n`);
 		process.exitCode = EXIT.error;

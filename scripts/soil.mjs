@@ -1,5 +1,6 @@
-// Read the three soil files as data: journal entries, compost lines and map
-// modules, with the commit that added each where git can tell.
+// Read the soil files as data: journal entries, compost lines, map modules and
+// weed lines, with the commit that added each where git can tell. Weeds need no
+// blame: their date is in the line.
 //
 // Parsing is pure and tolerant of the formats the files actually use. Dates
 // come from the text first; blame supplies the adding commit, a date fallback
@@ -8,21 +9,24 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { git } from './git.mjs';
+import { parseWeeds } from './weeds.mjs';
 
 const FILES = {
 	journal: '.omhu/JOURNAL.md',
 	compost: '.omhu/COMPOST.md',
-	map: '.omhu/MAP.md'
+	map: '.omhu/MAP.md',
+	weeds: '.omhu/WEEDS.md'
 };
 
-// `## YYYY-MM-DD — kind [#N] — question`; the separator is an em dash or a
-// spaced hyphen, and the kind may carry the issue number.
-const JOURNAL_HEADING = /^##\s+(\d{4}-\d{2}-\d{2})\s+[—–-]\s+(.+?)\s+[—–-]\s+(.+)$/;
+// `YYYY-MM-DD — kind [#N] — question`, with or without the `## ` heading; the
+// separator is an em dash or a spaced hyphen, and the kind may carry the issue
+// number.
+const JOURNAL_HEADING = /^(?:##\s+)?(\d{4}-\d{2}-\d{2})\s+[—–-]\s+(.+?)\s+[—–-]\s+(.+)$/;
 const KIND = /^([A-Za-z]+)(?:\s+#(\d+))?\s*$/;
 
-// `- YYYY-MM-DD — idea — count — source`; the idea is greedy so an em dash
-// inside it does not split the line.
-const COMPOST_LINE = /^-\s+(\d{4}-\d{2}-\d{2})\s+[—–-]\s+(.*)\s+[—–-]\s+(\d+)\s+[—–-]\s+(.+)$/;
+// `YYYY-MM-DD — idea — count — source`, with or without a leading dash; the
+// idea is greedy so an em dash inside it does not split the line.
+const COMPOST_LINE = /^(?:-\s+)?(\d{4}-\d{2}-\d{2})\s+[—–-]\s+(.*)\s+[—–-]\s+(\d+)\s+[—–-]\s+(.+)$/;
 const BOLD_MODULE = /^-\s+\*\*(.+?)\*\*\s*\(([^)]*)\)\s*:\s*(.*)$/;
 
 const read = (file, cwd) => {
@@ -38,12 +42,8 @@ export function parseJournal(text) {
 	const entries = [];
 	let current = null;
 	lines.forEach((line, index) => {
-		if (/^##\s+/.test(line)) {
-			const match = JOURNAL_HEADING.exec(line);
-			if (!match) {
-				current = null;
-				return;
-			}
+		const match = JOURNAL_HEADING.exec(line);
+		if (match) {
 			const [, date, kindPart, question] = match;
 			const kind = KIND.exec(kindPart.trim());
 			current = {
@@ -57,6 +57,10 @@ export function parseJournal(text) {
 				line: index + 1
 			};
 			entries.push(current);
+			return;
+		}
+		if (/^##\s+/.test(line)) {
+			current = null;
 			return;
 		}
 		if (current) current.body.push(line);
@@ -191,13 +195,14 @@ function annotate(entries, cwd, file, cache) {
 	}
 }
 
-export function readSoil({ cwd = process.cwd(), files = FILES } = {}) {
+export function readSoil({ cwd = process.cwd() } = {}) {
 	const cache = new Map();
-	const journal = parseJournal(read(files.journal, cwd));
-	const compost = parseCompost(read(files.compost, cwd));
-	const map = parseMap(read(files.map, cwd));
-	annotate(journal, cwd, files.journal, cache);
-	annotate(compost, cwd, files.compost, cache);
-	annotate(map, cwd, files.map, cache);
-	return { journal, compost, map };
+	const journal = parseJournal(read(FILES.journal, cwd));
+	const compost = parseCompost(read(FILES.compost, cwd));
+	const map = parseMap(read(FILES.map, cwd));
+	const weeds = parseWeeds(read(FILES.weeds, cwd));
+	annotate(journal, cwd, FILES.journal, cache);
+	annotate(compost, cwd, FILES.compost, cache);
+	annotate(map, cwd, FILES.map, cache);
+	return { journal, compost, map, weeds };
 }
