@@ -122,3 +122,9 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-04 — Auto-creating a missing weed ledger in `weeds.mjs record` — a clean, existing ledger stays a deliberate precondition — 1 — plan 1 on #140
 - 2026-12-04 — A new unit or e2e harness for the workflow scripts — the repo's verify gate is the check, and no app code changes — 1 — plan 1 on #140
 - 2026-12-04 — Rewriting the app docs around the Omhu block — only the workflow files move — 1 — plan 1 on #140
+- 2026-12-05 — Chain-strip animation: the strip already marks the step; motion there would fight the arc. — 1 — plan 1 on #132
+- 2026-12-05 — Reworking the arc geometry, radius or band height: the walk froze those, and an outside bar would need a taller chip. — 1 — plan 1 on #132
+- 2026-12-05 — WordNet sense/direction glyphs: parked; edge pages hide the distance badge rather than invent one. — 1 — plan 1 on #132
+- 2026-12-05 — A distance legend or permanent caption: the number and bar carry it in place. — 1 — plan 1 on #132
+- 2026-12-05 — Arrow motion on scroll turns: the arrow belongs to the click, not the wheel. — 1 — plan 1 on #132
+- 2026-12-05 — A gesture-specific mobile pass: the existing responsive fit stands. — 1 — plan 1 on #132
