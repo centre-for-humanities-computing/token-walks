@@ -54,6 +54,16 @@
 		list = null,
 	}: Props = $props();
 
+	/** Last landed page; kept on screen while the next one is in flight. */
+	let held = $state<{ list: NeighborListPage; key: number } | null>(null);
+	$effect(() => {
+		if (list) held = { list, key: focusId };
+	});
+	const shown = $derived(list ?? held?.list ?? null);
+	// Only a landed page moves the window; the held ring keeps it.
+	const pageKey = $derived(list ? focusId : (held?.key ?? focusId));
+	const pending = $derived(list === null && held !== null);
+
 	const OFFSET = 12;
 	/** Preferred dialog width; capped to the viewport on narrow screens. */
 	const WIDTH = 380;
@@ -118,19 +128,18 @@
 	bind:this={dialogEl}
 >
 	<button class="close-btn" aria-label="Close inspector" onclick={() => onclose?.()}>×</button>
-	<!-- A new pinned token starts its arc at rank 0; a re-query keeps it. -->
-	{#key focusId}
-		<RadialArc
-			entries={list?.entries ?? []}
-			total={list?.total ?? 0}
-			width={box.contentWidth}
-			height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
-			disabled={frozen || atHorizon || flipping || list === null}
-			{onflip}
-			{onpick}
-			{onloadmore}
-		/>
-	{/key}
+	<RadialArc
+		entries={shown?.entries ?? []}
+		total={shown?.total ?? 0}
+		width={box.contentWidth}
+		height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
+		disabled={frozen || atHorizon || flipping || list === null}
+		{pageKey}
+		{pending}
+		{onflip}
+		{onpick}
+		{onloadmore}
+	/>
 	<ChainStrip {column} {labels} titles={list?.stepLabels} />
 	<div class="dialog-scroll">
 		{#if list === null}

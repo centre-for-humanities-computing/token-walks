@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { NeighborListEntry } from '$lib/workers/trajectory.protocol.js';
+	import { cubicOut } from 'svelte/easing';
 	import { arcLayout, arcRadius, clampWindowStart, visibleCount } from './arc-layout.js';
 
 	interface Props {
@@ -19,6 +20,10 @@
 		onpick?: (id: number, edge?: number) => void;
 		/** Append the next stored page; the window prefetches one ahead. */
 		onloadmore?: () => void;
+		/** Identity of the shown page; a change starts the window at rank 0. */
+		pageKey?: number;
+		/** True while the next page loads and the previous ring is held. */
+		pending?: boolean;
 	}
 
 	let {
@@ -30,6 +35,8 @@
 		disabled = false,
 		onpick,
 		onloadmore,
+		pageKey = 0,
+		pending = false,
 	}: Props = $props();
 
 	/** One wheel notch; a line-mode delta counts as sixteen pixels. */
@@ -38,14 +45,53 @@
 	/** A turn sooner than this after the last one is the same notch repeating. */
 	const WHEEL_COOLDOWN = 40;
 
+	const RAD = Math.PI / 180;
+
+	/** Decorative motion snaps when the reader asks for less of it. */
+	function reduced(): boolean {
+		return (
+			typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
+		);
+	}
+
+	/** A new chip starts at the hub and travels to its place on the arc. */
+	function fromHub(
+		_node: unknown,
+		{ radius, angle }: { radius: number; angle: number },
+	): { duration: number; easing?: typeof cubicOut; css?: (t: number, u: number) => string } {
+		if (reduced()) return { duration: 0 };
+		return {
+			duration: 180,
+			easing: cubicOut,
+			css: (t, u) =>
+				`transform: translate(${-u * radius * Math.sin(angle * RAD)}px, ${u * radius * Math.cos(angle * RAD)}px); opacity: ${t};`,
+		};
+	}
+
+	/** A leaver drifts outward along its radius and fades from the ring. */
+	function outward(
+		_node: unknown,
+		{ angle, distance = 42 }: { angle: number; distance?: number },
+	): { duration: number; easing?: typeof cubicOut; css?: (t: number) => string } {
+		if (reduced()) return { duration: 0 };
+		return {
+			duration: 180,
+			easing: cubicOut,
+			css: (t) =>
+				`transform: translate(${t * distance * Math.sin(angle * RAD)}px, ${-t * distance * Math.cos(angle * RAD)}px); opacity: ${1 - t};`,
+		};
+	}
+
 	const radius = $derived(arcRadius(width, height));
 	/** Only loaded ranks can be drawn, so a page in flight stops the window. */
 	const loaded = $derived(Math.min(total ?? entries.length, entries.length));
 	const maxStart = $derived(Math.max(0, loaded - visibleCount(loaded, radius)));
 
-	/** First rank in the window; rotation is local to this pinned token. */
-	let windowStart = $state(0);
-	const start = $derived(Math.min(windowStart, maxStart));
+	/** First rank in the window, tagged with the page it belongs to. */
+	let view = $state<{ key: number | null; start: number }>({ key: null, start: 0 });
+	// A landed page starts at rank 0; a held page keeps its window while the
+	// next one is in flight.
+	const start = $derived(view.key === pageKey ? Math.min(view.start, maxStart) : 0);
 	// With no entries the band is just the hub: a compact strip instead of a
 	// full arc, so a provider-less strategy still has its Random jump.
 	const layout = $derived(
@@ -58,7 +104,8 @@
 
 	/** Move the window by `by` entries, stopping at the first and last. */
 	function turn(by: number): void {
-		windowStart = clampWindowStart(start + by, loaded, radius);
+		if (pending) return;
+		view = { key: pageKey, start: clampWindowStart(start + by, loaded, radius) };
 	}
 
 	// Svelte marks `onwheel` passive, and the band owns the wheel: it must be
@@ -68,6 +115,7 @@
 		if (!el) return;
 		const onWheel = (event: WheelEvent) => {
 			event.preventDefault();
+			if (pending) return;
 			if (event.timeStamp - lastTurn < WHEEL_COOLDOWN) return;
 			wheelDelta += event.deltaY * (event.deltaMode === 1 ? WHEEL_LINE : 1);
 			if (Math.abs(wheelDelta) < WHEEL_STEP) return;
@@ -116,7 +164,7 @@
 	>
 		Random jump
 	</button>
-	{#each layout.entries as entry (entry.index)}
+	{#each layout.entries as entry (entries[entry.index]!.id)}
 		{@const e = entries[entry.index]!}
 		<!-- Several lemmas can share one synset, so the token keeps each jump distinct. -->
 		{@const text = e.label || e.synset || `#${e.id}`}
@@ -126,13 +174,17 @@
 			type="button"
 			class="arc-entry"
 			data-token-id={e.id}
-			style:left={`${entry.cx}px`}
-			style:top={`${entry.cy}px`}
+			style:left={`${entry.box.x}px`}
+			style:top={`${entry.box.y}px`}
 			style:width={`${entry.box.width}px`}
 			style:height={`${entry.box.height}px`}
 			{title}
 			aria-label="Jump to token {text}"
-			onclick={() => onpick?.(e.id, e.edge)}
+			in:fromHub={{ radius: layout.radius, angle: entry.angle }}
+			out:outward={{ angle: entry.angle }}
+			onclick={() => {
+				if (!pending) onpick?.(e.id, e.edge);
+			}}
 		>
 			{text}
 		</button>
@@ -142,7 +194,7 @@
 			type="button"
 			class="arc-turn prev"
 			style:top={`${layout.cy + layout.radius / 2}px`}
-			disabled={start === 0}
+			disabled={pending || start === 0}
 			aria-label="Previous neighbours"
 			onclick={() => turn(-1)}>‹</button
 		>
@@ -150,7 +202,7 @@
 			type="button"
 			class="arc-turn next"
 			style:top={`${layout.cy + layout.radius / 2}px`}
-			disabled={start >= maxStart}
+			disabled={pending || start >= maxStart}
 			aria-label="Next neighbours"
 			onclick={() => turn(1)}>›</button
 		>
@@ -210,7 +262,6 @@
 
 	.arc-entry {
 		position: absolute;
-		transform: translate(-50%, -50%);
 		box-sizing: border-box;
 		padding: 0 5px;
 		border: 1px solid #cbbf9d;
