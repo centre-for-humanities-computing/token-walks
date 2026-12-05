@@ -108,6 +108,68 @@
 		return max;
 	});
 
+	/** Hovered chip, keyed by token so a wheel turn keeps the line attached. */
+	let hoveredId = $state<number | null>(null);
+	/** The clicked chip's frozen point, held through the page swap. */
+	let clicked = $state<{ id: number; x: number; y: number } | null>(null);
+	/** True while the landed ring settles and the arrow retracts. */
+	let settling = $state(false);
+	let wasPending = false;
+
+	const hoverEntry = $derived.by(() => {
+		if (hoveredId === null) return null;
+		return layout.entries.find((entry) => entries[entry.index]?.id === hoveredId) ?? null;
+	});
+	const arrowTo = $derived.by(() => {
+		if (clicked) return { x: clicked.x, y: clicked.y };
+		return hoverEntry ? { x: hoverEntry.cx, y: hoverEntry.cy } : null;
+	});
+	const arrowSolid = $derived(clicked !== null);
+	const arrowPath = $derived.by(() => {
+		if (!arrowTo) return '';
+		const { cx, cy } = layout;
+		const dx = arrowTo.x - cx;
+		const dy = arrowTo.y - cy;
+		const len = Math.hypot(dx, dy) || 1;
+		const bow = Math.min(28, len * 0.16);
+		const mx = (cx + arrowTo.x) / 2 - (dy / len) * bow;
+		const my = (cy + arrowTo.y) / 2 + (dx / len) * bow;
+		return `M ${cx} ${cy} Q ${mx} ${my} ${arrowTo.x} ${arrowTo.y}`;
+	});
+
+	$effect(() => {
+		if (pending) {
+			wasPending = true;
+			settling = false;
+			return;
+		}
+		if (!wasPending) return;
+		wasPending = false;
+		settling = true;
+		const timer = window.setTimeout(() => {
+			settling = false;
+			clicked = null;
+		}, 300);
+		return () => window.clearTimeout(timer);
+	});
+
+	function hover(id: number): void {
+		hoveredId = id;
+	}
+
+	function unhover(id: number): void {
+		if (hoveredId === id) hoveredId = null;
+		// A click that started no page should not leave a solid line behind.
+		if (!pending && clicked?.id === id) clicked = null;
+	}
+
+	function pick(id: number, x: number, y: number, edge?: number): void {
+		if (pending) return;
+		clicked = { id, x, y };
+		hoveredId = id;
+		onpick?.(id, edge);
+	}
+
 	let bandEl = $state<HTMLDivElement | null>(null);
 	let wheelDelta = 0;
 	let lastTurn = -Infinity;
@@ -162,9 +224,21 @@
 			<path d={arcPath} />
 		</svg>
 	{/if}
+	{#if arrowTo}
+		<svg class="arc-line arc-arrow" width={layout.width} height={layout.height} aria-hidden="true">
+			<path
+				class:faint={!arrowSolid}
+				class:solid={arrowSolid}
+				class:retracting={settling}
+				d={arrowPath}
+				pathLength="1"
+			/>
+		</svg>
+	{/if}
 	<button
 		type="button"
 		class="hub"
+		class:pulse={settling}
 		data-testid="flip-button"
 		style:left={`${layout.cx}px`}
 		style:top={`${layout.cy}px`}
@@ -183,18 +257,24 @@
 		<button
 			type="button"
 			class="arc-entry"
+			class:collapsing={pending && clicked?.id === e.id}
 			data-token-id={e.id}
 			style:left={`${entry.box.x}px`}
 			style:top={`${entry.box.y}px`}
 			style:width={`${entry.box.width}px`}
 			style:height={`${entry.box.height}px`}
+			style:transform={pending && clicked?.id === e.id
+				? `translate(${(layout.cx - entry.cx) * 0.35}px, ${(layout.cy - entry.cy) * 0.35}px) scale(0.6)`
+				: undefined}
 			{title}
 			aria-label="Jump to token {text}"
 			in:fromHub={{ radius: layout.radius, angle: entry.angle }}
 			out:outward={{ angle: entry.angle }}
-			onclick={() => {
-				if (!pending) onpick?.(e.id, e.edge);
-			}}
+			onmouseenter={() => hover(e.id)}
+			onmouseleave={() => unhover(e.id)}
+			onfocus={() => hover(e.id)}
+			onblur={() => unhover(e.id)}
+			onclick={() => pick(e.id, entry.cx, entry.cy, e.edge)}
 		>
 			<span class="chip-label">{text}</span>
 			{#if e.dist !== undefined}
@@ -247,6 +327,50 @@
 		fill: none;
 		stroke: #d9c9a3;
 		stroke-width: 1;
+	}
+
+	.arc-arrow path {
+		fill: none;
+		stroke: #b8963f;
+		stroke-width: 1.5;
+		stroke-linecap: round;
+	}
+
+	.arc-arrow path.faint {
+		opacity: 0.25;
+	}
+
+	.arc-arrow path.solid {
+		opacity: 0.85;
+	}
+
+	.arc-arrow path.retracting {
+		stroke-dasharray: 1;
+		stroke-dashoffset: 0;
+		animation: retract 260ms ease-in forwards;
+	}
+
+	@keyframes retract {
+		to {
+			stroke-dashoffset: 1;
+		}
+	}
+
+	.hub.pulse {
+		animation: hub-pulse 320ms ease-out;
+	}
+
+	@keyframes hub-pulse {
+		0% {
+			box-shadow:
+				0 1px 2px rgba(74, 63, 39, 0.06),
+				0 0 0 0 rgba(184, 150, 63, 0.35);
+		}
+		to {
+			box-shadow:
+				0 1px 2px rgba(74, 63, 39, 0.06),
+				0 0 0 8px rgba(184, 150, 63, 0);
+		}
 	}
 
 	.hub {
@@ -346,6 +470,15 @@
 		border-color: #b8963f;
 	}
 
+	.arc-entry.collapsing {
+		z-index: 1;
+		opacity: 0.4;
+		pointer-events: none;
+		transition:
+			transform 160ms ease-out,
+			opacity 160ms ease-out;
+	}
+
 	.arc-turn {
 		position: absolute;
 		width: 14px;
@@ -383,8 +516,14 @@
 	}
 
 	@media (prefers-reduced-motion: reduce) {
-		.arc-entry {
+		.arc-entry,
+		.arc-entry.collapsing {
 			transition: none;
+		}
+
+		.hub.pulse,
+		.arc-arrow path.retracting {
+			animation: none;
 		}
 	}
 </style>
