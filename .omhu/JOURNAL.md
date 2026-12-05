@@ -81,3 +81,10 @@ AC2: hypernym-only reaches `canine` in seed 5 only (1/5 seeds against 0/5 for th
 The 0.19.0 payload landed in area-sized mechanical slices; the only surprises
 were Prettier on the new scripts before `.prettierignore` named them, and S5
 landing 36 lines over the 400 target, so it split into S5a and S5b.
+
+## 2026-12-05 — implement — where did the motion land?
+
+Noticed: the plan numbered three behavioral slices and no mechanical soil slice,
+so the soil lands as 4/4; the ~455-line estimate came in at 322 added / 43
+deleted. ESLint's `no-undef` also rejected bare `setTimeout`/`clearTimeout`, so
+the retract timer uses `window.` like the existing animation code.
