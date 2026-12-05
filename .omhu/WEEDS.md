@@ -14,3 +14,6 @@ is harmless.
 - 2026-12-05 · Every inspector query blanks the list to null before the async page lands · src/routes/+page.svelte:334-367 · #132 walk
 - 2026-12-05 · Distance is hover-only and undefined on WordNet edge pages · src/lib/workers/trajectory.protocol.ts:286-300 · #132 walk
 - 2026-12-05 · The radial e2e pins chip band bounds and title distance text · e2e/radial-menu.spec.ts:55-72 · #132 walk
+- 2026-12-05 · The RAD constant repeats arc-layout's private rad helper; export one and reuse it · src/lib/components/RadialArc.svelte:49 · #132 review
+- 2026-12-05 · The held record, shown, pageKey and pending are four views of one page; one derived page object would remove the mirroring · src/lib/components/TokenDialog.svelte:57-65 · #132 review
+- 2026-12-05 · The chip and hub shadows and the pulse keyframe repeat one rgba triple; a fourth palette variable would make it one value · src/lib/components/RadialArc.svelte:363-375 · #132 review
