@@ -2,6 +2,7 @@
 	import type { NeighborListEntry } from '$lib/workers/trajectory.protocol.js';
 	import { cubicOut } from 'svelte/easing';
 	import { arcLayout, arcRadius, clampWindowStart, visibleCount } from './arc-layout.js';
+	import { formatDistance } from './distance-format.js';
 
 	interface Props {
 		/** Stored neighbours, nearest first; the arc draws a window of them. */
@@ -97,6 +98,15 @@
 	const layout = $derived(
 		loaded === 0 ? arcLayout(0, width, 0, 0) : arcLayout(loaded, width, height, start),
 	);
+	/** Farthest distance in the visible window; its bar fills the chip. */
+	const maxDist = $derived.by(() => {
+		let max = 0;
+		for (const entry of layout.entries) {
+			const dist = entries[entry.index]?.dist;
+			if (dist !== undefined) max = Math.max(max, dist);
+		}
+		return max;
+	});
 
 	let bandEl = $state<HTMLDivElement | null>(null);
 	let wheelDelta = 0;
@@ -186,7 +196,13 @@
 				if (!pending) onpick?.(e.id, e.edge);
 			}}
 		>
-			{text}
+			<span class="chip-label">{text}</span>
+			{#if e.dist !== undefined}
+				<span class="chip-distance">{formatDistance(e.dist)}</span>
+				<span class="chip-bar" aria-hidden="true">
+					<span style:width={`${maxDist > 0 ? (e.dist / maxDist) * 100 : 0}%`}></span>
+				</span>
+			{/if}
 		</button>
 	{/each}
 	{#if loaded > 0}
@@ -211,6 +227,9 @@
 
 <style>
 	.radial-arc {
+		--arc-paper: #fffdf6;
+		--arc-wash: #f5edd8;
+		--arc-edge: #cbbf9d;
 		position: relative;
 		width: 100%;
 		/* The band is fixed: only the scrollable remainder may shrink. */
@@ -238,20 +257,24 @@
 		overflow: hidden;
 		text-overflow: ellipsis;
 		white-space: nowrap;
-		padding: 2px 6px;
-		border: 1px solid #cbbf9d;
-		border-radius: 3px;
-		background: #fffdf6;
+		padding: 2px 8px;
+		border: 1px solid var(--arc-edge);
+		border-radius: 999px;
+		background: var(--arc-paper);
+		box-shadow: 0 1px 2px rgba(74, 63, 39, 0.06);
 		font:
 			600 0.8rem/1.2 system-ui,
 			sans-serif;
 		color: #4a3f27;
 		cursor: pointer;
+		transition:
+			background-color 120ms ease-out,
+			border-color 120ms ease-out;
 	}
 
 	.hub:hover:not(:disabled),
 	.hub:focus-visible {
-		background: #f5edd8;
+		background: var(--arc-wash);
 		border-color: #b8963f;
 	}
 
@@ -263,26 +286,63 @@
 	.arc-entry {
 		position: absolute;
 		box-sizing: border-box;
-		padding: 0 5px;
-		border: 1px solid #cbbf9d;
+		display: flex;
+		align-items: center;
+		gap: 4px;
+		padding: 0 5px 3px;
+		border: 1px solid var(--arc-edge);
 		border-radius: 999px;
-		background: #fffdf6;
+		background: var(--arc-paper);
+		box-shadow: 0 1px 2px rgba(74, 63, 39, 0.06);
 		font:
 			0.7rem/1 system-ui,
 			sans-serif;
 		color: #4a3f27;
 		overflow: hidden;
-		text-overflow: ellipsis;
 		white-space: nowrap;
 		cursor: pointer;
 		transition:
 			left 120ms ease-out,
-			top 120ms ease-out;
+			top 120ms ease-out,
+			background-color 120ms ease-out,
+			border-color 120ms ease-out;
+	}
+
+	.chip-label {
+		flex: 1 1 auto;
+		min-width: 0;
+		overflow: hidden;
+		text-overflow: ellipsis;
+	}
+
+	.chip-distance {
+		flex: none;
+		font-size: 0.6rem;
+		font-variant-numeric: tabular-nums;
+		color: #8a7a52;
+	}
+
+	.chip-bar {
+		position: absolute;
+		left: 5px;
+		right: 5px;
+		bottom: 1px;
+		height: 2px;
+		border-radius: 1px;
+		background: rgba(203, 191, 157, 0.45);
+		overflow: hidden;
+	}
+
+	.chip-bar > span {
+		display: block;
+		height: 100%;
+		border-radius: inherit;
+		background: #b8963f;
 	}
 
 	.arc-entry:hover,
 	.arc-entry:focus-visible {
-		background: #f5edd8;
+		background: var(--arc-wash);
 		border-color: #b8963f;
 	}
 
@@ -291,9 +351,9 @@
 		width: 14px;
 		height: 22px;
 		padding: 0;
-		border: 1px solid #cbbf9d;
+		border: 1px solid var(--arc-edge);
 		border-radius: 3px;
-		background: #fffdf6;
+		background: var(--arc-paper);
 		font:
 			0.8rem/1 system-ui,
 			sans-serif;
@@ -313,7 +373,7 @@
 
 	.arc-turn:hover:not(:disabled),
 	.arc-turn:focus-visible {
-		background: #f5edd8;
+		background: var(--arc-wash);
 		border-color: #b8963f;
 	}
 
