@@ -18,7 +18,7 @@
 export const ARC_SPAN = 240;
 export const ARC_START = -120;
 /** A chip's fixed box, in px; long labels ellipsize. */
-export const ARC_CHIP_WIDTH = 72;
+export const ARC_CHIP_WIDTH = 80;
 export const ARC_CHIP_HEIGHT = 22;
 /** Preferred radius; shrinks with the panel width or height. */
 export const ARC_MAX_RADIUS = 150;
@@ -27,7 +27,7 @@ export const ARC_MARGIN = 8;
 /** The arc's window holds at most this many ranks. */
 export const ARC_MAX_ENTRIES = 8;
 /** Adjacent boxes need this centre distance before the arc sheds a rank. */
-export const ARC_MIN_CHORD = 76;
+export const ARC_MIN_CHORD = 84;
 
 export interface ArcBox {
 	x: number;

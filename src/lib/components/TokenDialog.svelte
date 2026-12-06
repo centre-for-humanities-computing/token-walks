@@ -131,6 +131,7 @@
 	<RadialArc
 		entries={shown?.entries ?? []}
 		total={shown?.total ?? 0}
+		maxDist={shown?.maxDist}
 		width={box.contentWidth}
 		height={Math.max(0, box.maxHeight - CHROME - STRIP_HEIGHT)}
 		disabled={frozen || atHorizon || flipping || list === null}

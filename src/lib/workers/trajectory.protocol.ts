@@ -305,6 +305,8 @@ export interface NeighborListPage {
 	entries: NeighborListEntry[];
 	/** Length of the provider's full stored list for the token. */
 	total: number;
+	/** Farthest distance in the full stored list, when rows carry distances. */
+	maxDist?: number;
 	/** Whether the strategy has a neighbourhood provider at all. */
 	hasNeighborhood: boolean;
 	/**

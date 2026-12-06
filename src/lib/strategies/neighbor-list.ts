@@ -50,8 +50,9 @@ export function buildStepLabels(table: WordNetTable, trace: Int32Array): (string
 
 /**
  * Return one `offset`/`limit` window of the token's stored list, nearest
- * first. `total` is the full stored length; `hasNeighborhood` is false
- * without a provider.
+ * first. `total` is the full stored length; `maxDist` spans that whole list
+ * so a chip's bar keeps its relative length as the window turns and pages
+ * load. `hasNeighborhood` is false without a provider.
  */
 export function buildNeighborListPage(
 	provider: NeighborListSource | null,
@@ -65,7 +66,12 @@ export function buildNeighborListPage(
 	}
 
 	const stored = provider.neighborsOf(tokenId);
-	return {
+	let maxDist: number | undefined;
+	for (const e of stored) {
+		if (e.dist === undefined) continue;
+		maxDist = Math.max(maxDist ?? 0, e.dist);
+	}
+	const page: NeighborListPage = {
 		entries: stored.slice(offset, offset + limit).map((e) => {
 			const entry: NeighborListEntry = { id: e.id, label: labelOf(e.id) };
 			if (e.dist !== undefined) entry.dist = e.dist;
@@ -77,4 +83,6 @@ export function buildNeighborListPage(
 		total: stored.length,
 		hasNeighborhood: true,
 	};
+	if (maxDist !== undefined) page.maxDist = maxDist;
+	return page;
 }

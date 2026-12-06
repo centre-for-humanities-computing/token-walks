@@ -9,6 +9,8 @@
 		entries: readonly NeighborListEntry[];
 		/** The provider's count, which can exceed the loaded entries. */
 		total?: number;
+		/** Farthest distance in the full stored list; scales every chip bar. */
+		maxDist?: number;
 		/** Content width the arc must fit. */
 		width: number;
 		/** Content height the fixed band may use. */
@@ -30,6 +32,7 @@
 	let {
 		entries,
 		total,
+		maxDist = 0,
 		width,
 		height,
 		onflip,
@@ -98,16 +101,6 @@
 	const layout = $derived(
 		loaded === 0 ? arcLayout(0, width, 0, 0) : arcLayout(loaded, width, height, start),
 	);
-	/** Farthest distance in the visible window; its bar fills the chip. */
-	const maxDist = $derived.by(() => {
-		let max = 0;
-		for (const entry of layout.entries) {
-			const dist = entries[entry.index]?.dist;
-			if (dist !== undefined) max = Math.max(max, dist);
-		}
-		return max;
-	});
-
 	/** Hovered chip, keyed by token so a wheel turn keeps the line attached. */
 	let hoveredId = $state<number | null>(null);
 	/** The clicked chip's frozen point, held through the page swap. */
@@ -253,7 +246,11 @@
 		<!-- Several lemmas can share one synset, so the token keeps each jump distinct. -->
 		{@const text = e.label || e.synset || `#${e.id}`}
 		{@const target = e.synset || e.label || `#${e.id}`}
-		{@const title = e.category ? `${e.category} → ${target}` : `${target} · distance ${e.dist}`}
+		{@const title = e.category
+			? `${e.category} → ${target}`
+			: e.dist !== undefined
+				? `${target} · distance ${formatDistance(e.dist)}`
+				: target}
 		<button
 			type="button"
 			class="arc-entry"
@@ -412,8 +409,8 @@
 		box-sizing: border-box;
 		display: flex;
 		align-items: center;
-		gap: 4px;
-		padding: 0 5px 3px;
+		gap: 3px;
+		padding: 0 4px 3px;
 		border: 1px solid var(--arc-edge);
 		border-radius: 999px;
 		background: var(--arc-paper);
@@ -448,8 +445,8 @@
 
 	.chip-bar {
 		position: absolute;
-		left: 5px;
-		right: 5px;
+		left: 4px;
+		right: 4px;
 		bottom: 1px;
 		height: 2px;
 		border-radius: 1px;
