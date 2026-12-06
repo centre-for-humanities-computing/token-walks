@@ -309,7 +309,7 @@
 	.radial-arc {
 		--arc-paper: #fffdf6;
 		--arc-wash: #f5edd8;
-		--arc-far: #ecdaa8;
+		--arc-far: #fbf0c9;
 		--arc-edge: #cbbf9d;
 		position: relative;
 		width: 100%;
@@ -418,7 +418,7 @@
 		border: 1px solid var(--arc-edge);
 		border-radius: 999px;
 		background: var(--arc-paper);
-		/* Distance tint: paper at $t = 0$, honey at $t = 1$. */
+		/* Distance tint: paper at $t = 0$, pale butter at $t = 1$. */
 		background: color-mix(in srgb, var(--arc-far) calc(var(--dist, 0) * 100%), var(--arc-paper));
 		box-shadow: 0 1px 2px rgba(74, 63, 39, 0.06);
 		font:
