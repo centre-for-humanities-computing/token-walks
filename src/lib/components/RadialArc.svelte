@@ -260,6 +260,9 @@
 			style:top={`${entry.box.y}px`}
 			style:width={`${entry.box.width}px`}
 			style:height={`${entry.box.height}px`}
+			style:--dist={e.dist === undefined || maxDist <= 0
+				? undefined
+				: Math.min(1, e.dist / maxDist)}
 			style:transform={pending && clicked?.id === e.id
 				? `translate(${(layout.cx - entry.cx) * 0.35}px, ${(layout.cy - entry.cy) * 0.35}px) scale(0.6)`
 				: undefined}
@@ -306,6 +309,7 @@
 	.radial-arc {
 		--arc-paper: #fffdf6;
 		--arc-wash: #f5edd8;
+		--arc-far: #ecdaa8;
 		--arc-edge: #cbbf9d;
 		position: relative;
 		width: 100%;
@@ -414,6 +418,8 @@
 		border: 1px solid var(--arc-edge);
 		border-radius: 999px;
 		background: var(--arc-paper);
+		/* Distance tint: paper at $t = 0$, honey at $t = 1$. */
+		background: color-mix(in srgb, var(--arc-far) calc(var(--dist, 0) * 100%), var(--arc-paper));
 		box-shadow: 0 1px 2px rgba(74, 63, 39, 0.06);
 		font:
 			0.7rem/1 system-ui,
