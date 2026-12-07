@@ -38,6 +38,11 @@ describe('buildNeighborListPage', () => {
 		expect(pages[0]!.total).toBe(30);
 	});
 
+	it('scales bars to the whole stored list, not the visible page', () => {
+		expect(buildNeighborListPage(provider, 0, 0, 5, labelOf).maxDist).toBe(29);
+		expect(buildNeighborListPage(provider, 0, 25, 5, labelOf).maxDist).toBe(29);
+	});
+
 	it('keeps total independent of the window and empty past the end', () => {
 		const page = buildNeighborListPage(provider, 0, 999, NEIGHBOR_LIST_PAGE_SIZE, labelOf);
 		expect(page).toMatchObject({ entries: [], total: 30, hasNeighborhood: true });
@@ -89,6 +94,7 @@ describe('buildNeighborListPage on the WordNet bundle', () => {
 			{ id: 3, label: 't3', category: 'synonym', synset: 'puppy (n.)', edge: 2 },
 		]);
 		expect(page.entries.every((e) => e.dist === undefined)).toBe(true);
+		expect(page.maxDist).toBeUndefined();
 		expect(table.lookup(0).map((r) => r.target)).toEqual([1, 2, 3, 1]);
 	});
 
