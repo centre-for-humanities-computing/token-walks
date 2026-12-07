@@ -17,3 +17,7 @@ is harmless.
 - 2026-12-05 · The RAD constant repeats arc-layout's private rad helper; export one and reuse it · src/lib/components/RadialArc.svelte:49 · #132 review
 - 2026-12-05 · The held record, shown, pageKey and pending are four views of one page; one derived page object would remove the mirroring · src/lib/components/TokenDialog.svelte:57-65 · #132 review
 - 2026-12-05 · The chip and hub shadows and the pulse keyframe repeat one rgba triple; a fourth palette variable would make it one value · src/lib/components/RadialArc.svelte:363-375 · #132 review
+- 2026-12-07 · BetaReadout's prop is named t and documented as the time-slider index; reusing it for diffuse count leaves a misleading contract · src/lib/components/BetaReadout.svelte:5-12 · #121 walk
+- 2026-12-07 · SchedulePlot's axis and caption still describe T as time, but the ramp will index diffuse steps · src/lib/components/SchedulePlot.svelte:61-87 · #121 walk
+- 2026-12-07 · AboutPanel says undo pops "the last jump" although undo pops any row kind · src/lib/components/AboutPanel.svelte:48 · #121 walk
+- 2026-12-07 · Schedule metadata is duplicated: each factory carries its own INFO and registry.ts repeats the same fields · src/lib/schedules/registry.ts:7-43 · #121 walk
