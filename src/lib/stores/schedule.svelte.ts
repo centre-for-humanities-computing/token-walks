@@ -8,7 +8,7 @@ import { getSchedule, type Schedule, type ScheduleInfo } from '$lib/schedules/in
  * it will migrate to shared state when the trajectory engine lands.
  */
 class ScheduleStore {
-	currentId: string = $state('linear');
+	currentId: string = $state('constant');
 	T: number = $state(300);
 	/** Rate multiplier $\lambda$ applied to any schedule's $\beta_t$. */
 	multiplier: number = $state(1);
