@@ -197,6 +197,16 @@ class TrajectoryStore {
 	}
 
 	/**
+	 * Diffuse rows in the built prefix — the index the schedule is read at,
+	 * so a ramp advances only on diffuse clicks, never on jumps or flips.
+	 * Reading `trajectory` subscribes to it, which every row change
+	 * re-assigns.
+	 */
+	get diffuseSteps(): number {
+		return this.trajectory && this._trail ? this._trail.diffuseSteps : 0;
+	}
+
+	/**
 	 * Sample one token at `position` in the visible row and append it
 	 * through the jump branch semantics: later rows are discarded, $T$
 	 * grows by one, and $t$ follows the new tail.

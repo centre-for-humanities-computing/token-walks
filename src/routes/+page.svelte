@@ -33,6 +33,7 @@
 	import EmbeddingParams from '$lib/components/EmbeddingParams.svelte';
 	import WordNetParams from '$lib/components/WordNetParams.svelte';
 	import ScheduleParams from '$lib/components/ScheduleParams.svelte';
+	import BetaReadout from '$lib/components/BetaReadout.svelte';
 	import AdvancedPanel from '$lib/components/AdvancedPanel.svelte';
 	import TokenDialog from '$lib/components/TokenDialog.svelte';
 	import { inspectionStore } from '$lib/stores/inspection.svelte.js';
@@ -432,8 +433,9 @@
 		const index = inspector?.index;
 		const x = inspector?.x;
 		const y = inspector?.y;
-		const step = trajectoryStore.t;
-		const beta = scheduleStore.instance ? scheduleStore.instance.beta(step) : 0;
+		const beta = scheduleStore.instance
+			? scheduleStore.instance.beta(trajectoryStore.diffuseSteps)
+			: 0;
 		const ok = await trajectoryStore.diffuse({
 			tokenizerId: tokenizerStore.currentId,
 			strategyId: strategyStore.currentId,
@@ -808,6 +810,15 @@
 			Diffuse one step
 		</button>
 
+		<div class="rate-control">
+			<ScheduleParams
+				multiplier={scheduleStore.multiplier}
+				disabled={false}
+				onmultiplierchange={(v) => scheduleStore.setMultiplier(v)}
+			/>
+			<BetaReadout index={trajectoryStore.diffuseSteps} schedule={scheduleStore.instance} />
+		</div>
+
 		<div
 			class="status"
 			class:error={tokenizerStore.status === 'error'}
@@ -856,11 +867,6 @@
 
 		{#if viewStore.advancedOpen}
 			<div class="advanced-region">
-				<ScheduleParams
-					multiplier={scheduleStore.multiplier}
-					disabled={false}
-					onmultiplierchange={(v) => scheduleStore.setMultiplier(v)}
-				/>
 				{#if strategyStore.currentId === 'lexical'}
 					<LexicalParams
 						maxDistance={lexicalStore.maxDistance}
@@ -1038,6 +1044,15 @@
 	}
 	.advanced-region {
 		margin-top: 0.75rem;
+	}
+
+	/* Lambda and the next diffuse's beta, beside the Diffuse button. */
+	.rate-control {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.75rem;
+		margin-bottom: 0.5rem;
 	}
 
 	.status {

@@ -3,13 +3,16 @@
 	import type { Schedule } from '$lib/schedules/types.js';
 
 	interface Props {
-		/** Current timestep index $t$ shown on the time slider. */
-		t: number;
+		/**
+		 * Schedule index the rate is read at — for a hand-built walk, the
+		 * number of diffuse rows taken so far.
+		 */
+		index: number;
 		/** Active schedule instance, or null before first instantiation. */
 		schedule: Schedule<unknown> | null;
 	}
 
-	let { t, schedule }: Props = $props();
+	let { index, schedule }: Props = $props();
 
 	const SUBSCRIPT_DIGITS = '₀₁₂₃₄₅₆₇₈₉';
 
@@ -21,9 +24,9 @@
 			.join('');
 	}
 
-	/** Format $\beta$ for display; below 0.001 show a bound instead of 0.000. */
+	/** Format $\beta$ for display; below 0.001 show the exponential value. */
 	function formatBeta(b: number): string {
-		return b < 0.001 ? '<0.001' : b.toFixed(3);
+		return b < 0.001 ? b.toExponential(1) : b.toFixed(3);
 	}
 
 	/** Format $\beta$ as a percentage with adaptive precision. */
@@ -34,11 +37,11 @@
 		return pct.toFixed(1);
 	}
 
-	// Effective per-step rate at the current timestep — includes the
+	// Effective per-step rate at the current index — includes the
 	// multiplier $\lambda$, so this is exactly what the engine applies.
 	// $\beta_t$ is defined for $0 \le t < T$; at $t = T$ the trajectory is
 	// complete, so display the last applied step's rate.
-	const step = $derived(schedule && schedule.T > 0 ? Math.min(t, schedule.T - 1) : 0);
+	const step = $derived(schedule && schedule.T > 0 ? Math.min(index, schedule.T - 1) : 0);
 	const currentBeta = $derived(schedule ? schedule.beta(step) : 0);
 
 	// How the rate evolves over the trajectory: compare the first and
@@ -65,7 +68,7 @@
 </script>
 
 {#if schedule && schedule.T > 0}
-	<div class="beta-readout">
+	<div class="beta-readout" data-testid="beta-readout" data-beta={currentBeta}>
 		<span class="beta-value">β{subscript(step)} = {formatBeta(currentBeta)}</span>
 		<span class="beta-pct">≈ {formatPct(currentBeta)}% of tokens eligible this step</span>
 		<InfoTooltip text={tooltipText} />
