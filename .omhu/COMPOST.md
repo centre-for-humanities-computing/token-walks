@@ -110,7 +110,6 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-02 — Noun-only WordNet senses — 1 — plan 1 on #103
 - 2026-12-02 — An "All" reset button for WordNet category checkboxes; the five checkboxes are their own reset — 1 — plan 1 on #103
 - Promoted: direction half of relation-edge toggles to #103.
-- 2026-12-04 — Schedules and the one-step diffuse’s `beta` — #121 — 1 — plan 1 on #122
 - 2026-12-04 — WordNet’s category default and POS/sense constraint — #139; freeze filters — #118 — 1 — plan 1 on #122
 - 2026-12-04 — Default tokenizer, strategy, input text — first-load decisions; GPT-2/lexical keeps the embedding bundle lazy — 1 — plan 1 on #122
 - 2026-12-04 — `epsilon`, `k`, `tau`, preprocess, metric, exclusion flags — none is diffusion-only — 1 — plan 1 on #122
@@ -128,3 +127,11 @@ A line named in an open issue's `**Compost:**` line is scheduled; `/implement` d
 - 2026-12-05 — A distance legend or permanent caption: the number and bar carry it in place. — 1 — plan 1 on #132
 - 2026-12-05 — Arrow motion on scroll turns: the arrow belongs to the click, not the wheel. — 1 — plan 1 on #132
 - 2026-12-05 — A gesture-specific mobile pass: the existing responsive fit stands. — 1 — plan 1 on #132
+- 2026-12-09 — No Diffuse 3 steps control; one click is one row, as #115 decided. — 1 — plan 1 on #121
+- 2026-12-09 — Linear and Cosine stay as advanced options, not removed. — 1 — plan 1 on #121
+- 2026-12-09 — The 300-row horizon, seed derivation, undo and branch semantics stay. — 1 — plan 1 on #121
+- 2026-12-09 — No new schedule, per-position rates (#50), or freeze filters (#118). — 1 — plan 1 on #121
+- 2026-12-09 — No absolute-percent knob beside λ; λ stays the one control. — 1 — plan 1 on #121
+- 2026-12-09 — No URL or session persistence of the rate. — 1 — plan 1 on #121
+- 2026-12-09 — No plot redesign and no deleting BetaReadout; this issue mounts it. — 1 — plan 1 on #121
+- 2026-12-09 — No change to computeTrajectory, the inspector's candidate list or the union graph. — 1 — plan 1 on #121

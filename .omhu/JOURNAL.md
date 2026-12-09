@@ -88,3 +88,11 @@ Noticed: the plan numbered three behavioral slices and no mechanical soil slice,
 so the soil lands as 4/4; the ~455-line estimate came in at 322 added / 43
 deleted. ESLint's `no-undef` also rejected bare `setTimeout`/`clearTimeout`, so
 the retract timer uses `window.` like the existing animation code.
+
+## 2026-12-09 — implement — did the rate become visible?
+
+Noticed: the same 2% changed 8, 5 and 5 tokens on the 229-token default passage
+but 0, 0 and 0 on the e2e's four-token sentence, so a constant rate still looks
+inert at small sizes; the e2e also first expected T = 21 after scrubbing back
+from 20 jumps, but those jumps had already discarded the three diffuses, so 20
+was right and the branch semantics were doing their job.
