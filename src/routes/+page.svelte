@@ -5,7 +5,6 @@
 	import InputBar from '$lib/components/InputBar.svelte';
 	import TokenizerPicker from '$lib/components/TokenizerPicker.svelte';
 	import StrategyPicker from '$lib/components/StrategyPicker.svelte';
-	import SchedulePicker from '$lib/components/SchedulePicker.svelte';
 	import TimeSlider from '$lib/components/TimeSlider.svelte';
 	import ViewToggle from '$lib/components/ViewToggle.svelte';
 	import FullGraph from '$lib/components/FullGraph.svelte';
@@ -848,12 +847,6 @@
 					onchange={(id) => (embeddingStore.sourceId = id)}
 				/>
 			{/if}
-			<SchedulePicker
-				value={scheduleStore.currentId}
-				options={scheduleOptions}
-				disabled={false}
-				onchange={(id) => scheduleStore.selectSchedule(id)}
-			/>
 			<button
 				class="advanced-toggle"
 				class:active={viewStore.advancedOpen}
@@ -937,6 +930,9 @@
 
 				<AdvancedPanel
 					schedule={scheduleStore.instance}
+					scheduleId={scheduleStore.currentId}
+					{scheduleOptions}
+					onschedulechange={(id) => scheduleStore.selectSchedule(id)}
 					strategyInfo={strategyStore.info}
 					limitMode={inspectionStore.limitMode}
 					k={inspectionStore.k}
