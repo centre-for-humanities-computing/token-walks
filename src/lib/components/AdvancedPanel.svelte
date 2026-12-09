@@ -1,10 +1,14 @@
 <script lang="ts">
+	import SchedulePicker from './SchedulePicker.svelte';
 	import SchedulePlot from './SchedulePlot.svelte';
-	import type { Schedule } from '$lib/schedules/types.js';
+	import type { Schedule, ScheduleInfo } from '$lib/schedules/types.js';
 	import type { StrategyInfo } from '$lib/strategies/types.js';
 
 	interface Props {
 		schedule: Schedule<unknown> | null;
+		scheduleId: string;
+		scheduleOptions: readonly ScheduleInfo[];
+		onschedulechange: (id: string) => void;
 		strategyInfo: StrategyInfo | null;
 		limitMode: 'top-k' | 'top-p';
 		k: number;
@@ -18,6 +22,9 @@
 
 	let {
 		schedule,
+		scheduleId,
+		scheduleOptions,
+		onschedulechange,
 		strategyInfo,
 		limitMode,
 		k,
@@ -50,6 +57,14 @@
 	{#if schedule}
 		<section class="panel-section">
 			<h4 class="section-heading">Noise schedule</h4>
+			<div class="picker-beside-plot">
+				<SchedulePicker
+					value={scheduleId}
+					options={scheduleOptions}
+					disabled={false}
+					onchange={onschedulechange}
+				/>
+			</div>
 			<SchedulePlot {schedule} />
 		</section>
 	{/if}
@@ -154,6 +169,10 @@
 		font-size: var(--font-size-sm);
 		color: var(--color-text-secondary);
 		font-weight: 600;
+	}
+
+	.picker-beside-plot {
+		margin-bottom: var(--space-sm);
 	}
 
 	.diag-list {

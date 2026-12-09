@@ -72,6 +72,24 @@ describe('trajectoryStore hand walk', () => {
 		expect(trajectoryStore.undo()).toBe(false);
 	});
 
+	it('counts diffuse rows in the built prefix, never jumps', () => {
+		trajectoryStore.begin(Int32Array.from([1, 2, 3]), { vocabSize: 10, maxSteps: 300 });
+		for (let i = 0; i < 20; i++) trajectoryStore.jump(0, i);
+		expect(trajectoryStore.diffuseSteps).toBe(0);
+
+		trajectoryStore.append(Int32Array.from([4, 5, 6]));
+		trajectoryStore.append(Int32Array.from([7, 8, 9]));
+		expect(trajectoryStore.diffuseSteps).toBe(2);
+
+		trajectoryStore.undo();
+		expect(trajectoryStore.diffuseSteps).toBe(1);
+
+		// Scrubbing to row 0 and jumping past the diffuses drops them.
+		trajectoryStore.t = 0;
+		trajectoryStore.jump(0, 5);
+		expect(trajectoryStore.diffuseSteps).toBe(0);
+	});
+
 	it('never lets hand-walk rows enter the trajectory cache', () => {
 		trajectoryStore.begin(Int32Array.from([1, 2, 3]), { vocabSize: 10, maxSteps: 300 });
 		const before = trajectoryStore.cacheSize;

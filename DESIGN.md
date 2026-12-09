@@ -207,13 +207,19 @@ Strategy-specific parameter panels (`LexicalParams`, `CharOverlapParams`)
 appear inline below the strategy picker only when their strategy is selected,
 styled as a subordinate detail.
 
-### 6.2 Schedule (quiet, always visible in Explore)
+### 6.2 Schedule (quiet; picker in Advanced, rate beside Diffuse)
 
-The schedule picker lives in the same strip as Tokenizer/Strategy, visually
-de-emphasised (smaller type, muted colour). The number of timesteps $T$ is the
-schedule's horizon; it is shown read-only in the timeline readout and is not
-edited there. The seed and its "Re-roll" button live in the Advanced panel
-(§7) — they are reproducibility details, not exploration controls.
+The default is **Constant** at a 2% per-step rate, so a **Diffuse one step**
+click means the same thing at the start of a walk and after fifty jumps. Beside
+that button sit the rate multiplier $\lambda$ (0.1–10×, the one control) and a
+readout of the effective per-step $\beta$ it will apply. The schedule picker —
+Constant, Linear, Cosine — now lives in the Advanced panel (§7) next to the
+schedule plot, since it is a technical choice rather than an exploration
+control: a ramp advances by the _number of diffuse steps taken_, never by the
+row index, so jumps and flips leave it where it was. The number of timesteps
+$T$ is the schedule's horizon; it is shown read-only in the timeline readout
+and is not edited there. The seed and its "Re-roll" button live in the Advanced
+panel (§7) — they are reproducibility details, not exploration controls.
 
 ### 6.3 Display toggle (prose vs. tokens vs. graph)
 
@@ -224,12 +230,13 @@ the tokens area, right-aligned. Defaults to prose.
 
 A single **"Advanced"** (⚙) toggle reveals the technical layer:
 
-- **Schedule plot** — repurposed as a pedagogical diagram. Instead of a
-  standalone SVG, it becomes a small annotated chart showing $\beta_t$ over
-  time with a plain-language caption: _"At each step, this fraction of tokens
-  is eligible for corruption. The schedule controls how aggressively the noise
-  ramps up."_ The cumulative curve is removed (or shown as a secondary dashed
-  line) to keep the focus on the per-step rate.
+- **Schedule plot** — repurposed as a pedagogical diagram. With the schedule
+  picker beside it, it becomes a small annotated chart showing $\beta_t$ over
+  the diffuse steps with a plain-language caption: _"At each diffuse step, this
+  fraction of tokens is eligible for corruption. The schedule is read at the
+  number of diffuse steps taken — jumps and flips never advance it."_ The
+  cumulative curve is removed (or shown as a secondary dashed line) to keep the
+  focus on the per-step rate.
 - **Per-token transition distribution** on click (the "token inspector" from
   `AGENT_CONTEXT.md`).
 - **Diagnostics** (connectivity / stationary distribution).
@@ -244,7 +251,7 @@ Chosen approaches (all in scope):
 
 - **Sensible defaults + preloaded example text** so first load is immediately
   meaningful. Default: GPT-2 tokenizer, the lexical (edit-distance) strategy,
-  Linear schedule, example text already in the field.
+  Constant schedule at 2%, example text already in the field.
 - **Inline captions** near each control in plain language (see §6).
 - **Info tooltips (?)** offering the deeper explanation, including the maths in
   `$...$` notation (e.g. the $\beta_t$ schedule, the categorical step). Plain

@@ -45,10 +45,11 @@
 			appended, the chosen token replaces that position, and every other token is copied. The hub's
 			<strong>Random jump</strong> forces one position to take the active kernel's next-token jump,
 			and <strong>Diffuse one step</strong> samples every unfrozen position in order; both append a
-			row. Scrub the timeline to revisit a row, or undo to pop the last jump. Acting while scrubbed
+			row. Scrub the timeline to revisit a row, or undo to pop the last row. Acting while scrubbed
 			back discards the rows after it. The <strong>strategy</strong> picks which network you walk —
 			embedding neighbours, similar spellings, shared letters, WordNet relations — and the
-			<strong>schedule</strong> sets the weights the inspector reads. Click a token to open its immediate
+			<strong>schedule</strong> sets how much each diffuse click changes: Constant by default, read at
+			the number of diffuse steps taken, never at the row number. Click a token to open its immediate
 			neighbourhood and every stored neighbour, or switch to the graph view to see the whole network at
 			once. Mixing strategies is where this is heading, not what it does yet. The highlights show you
 			which tokens moved most recently. Nothing is computed ahead: your clicks decide the walk.
@@ -67,7 +68,9 @@
 		<p>
 			For the technical reader: the maths follows the D3PM framework (Austin et al., 2021). Each
 			strategy defines a Markov transition matrix $Q_t = (1-\beta_t)I + \beta_t R$, and the schedule
-			provides $\beta_t$. Hover over any ? icon to see the exact equations.
+			provides $\beta_t$. Hover over any ? icon to see the exact equations. For a hand-built walk
+			the schedule is read at the number of diffuse steps taken, so jumps and flips do not advance a
+			ramp.
 		</p>
 	</div>
 </div>

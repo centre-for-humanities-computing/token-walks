@@ -9,6 +9,14 @@
  * so branching from an earlier row truncates the future instead of growing a
  * tree.
  */
+/**
+ * Row kinds, recorded per step so the built prefix can be read: the start
+ * row $0$, a jump or flip (one position), and a full-row diffuse.
+ */
+export const ROW_START = 0;
+export const ROW_JUMP = 1;
+export const ROW_DIFFUSE = 2;
+
 export class HandWalk {
 	/** Sequence length $L$. */
 	readonly length: number;
@@ -18,6 +26,8 @@ export class HandWalk {
 	private readonly buffer: Int32Array;
 	/** Parallel sampled-edge buffer; `-1` where a cell took no edge. */
 	private readonly edgeBuffer: Int32Array;
+	/** Parallel kind buffer; row $0$ is `ROW_START`, beyond the tail is stale. */
+	private readonly kindBuffer: Uint8Array;
 	/** Number of built steps $T$; row $T$ is the visible tail. */
 	private _T = 0;
 
@@ -31,6 +41,7 @@ export class HandWalk {
 		this.buffer = new Int32Array((this.maxSteps + 1) * this.length);
 		this.buffer.set(inputIds);
 		this.edgeBuffer = new Int32Array((this.maxSteps + 1) * this.length).fill(-1);
+		this.kindBuffer = new Uint8Array(this.maxSteps + 1);
 	}
 
 	/** Number of built steps $T$. */
@@ -61,6 +72,19 @@ export class HandWalk {
 	}
 
 	/**
+	 * Number of diffuse rows among the built rows $1..T$ — the index a ramp
+	 * schedule is read at. Jumps and flips never advance it, and rows beyond
+	 * the tail are not counted, so undo and branch truncation fall out.
+	 */
+	get diffuseSteps(): number {
+		let n = 0;
+		for (let t = 1; t <= this._T; t++) {
+			if (this.kindBuffer[t] === ROW_DIFFUSE) n++;
+		}
+		return n;
+	}
+
+	/**
 	 * Append one row from visible row `from`: copy every cell and its edge,
 	 * then replace `position` with `tokenId` and `edge`. Rows after `from`
 	 * are discarded. Fails when `from` or `position` is out of range, or the
@@ -78,6 +102,7 @@ export class HandWalk {
 		this.edgeBuffer.copyWithin(dst, src, src + L);
 		this.buffer[dst + position] = tokenId;
 		this.edgeBuffer[dst + position] = edge;
+		this.kindBuffer[from + 1] = ROW_JUMP;
 		this._T = from + 1;
 		return true;
 	}
@@ -102,6 +127,7 @@ export class HandWalk {
 		} else {
 			this.edgeBuffer.fill(-1, dst, dst + this.length);
 		}
+		this.kindBuffer[from + 1] = ROW_DIFFUSE;
 		this._T = from + 1;
 		return true;
 	}

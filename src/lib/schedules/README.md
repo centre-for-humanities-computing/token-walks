@@ -42,4 +42,12 @@ is needed to support it.
 | ---------- | ----------------------------------------------------------------- |
 | `linear`   | Noise rate increases linearly from start to end.                  |
 | `cosine`   | Cosine schedule — preserves signal early, collapses near the end. |
-| `constant` | Noise rate is fixed at a constant value for every step.           |
+| `constant` | Noise rate is fixed at a constant value for every step (default). |
+
+## Default and index
+
+`constant` is the default at $\beta = 0.02$, chosen from the picker in the
+Advanced panel. A hand-built walk reads the schedule at the number of diffuse
+steps in the built prefix, not at the row index: a ramp advances only on
+**Diffuse one step** clicks, so a jump or flip never moves it, and undo or a
+branch drops the diffuses it truncates.

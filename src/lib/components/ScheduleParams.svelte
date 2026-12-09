@@ -12,7 +12,7 @@
 	let { multiplier, disabled, onmultiplierchange }: Props = $props();
 </script>
 
-<div class="schedule-params">
+<div class="schedule-params" title="How much each diffuse step changes the text">
 	<label>
 		<span>
 			Rate multiplier λ
@@ -20,6 +20,7 @@
 		</span>
 		<input
 			type="range"
+			data-testid="rate-multiplier"
 			min={0.1}
 			max={10}
 			step={0.1}

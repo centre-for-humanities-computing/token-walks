@@ -226,3 +226,79 @@ test('hand-walk: each close leaves t-max alone and a keyboard open takes focus',
 	await expect(page.getByRole('dialog')).toBeFocused();
 	await expect(page.getByTestId('t-max')).toHaveText('2');
 });
+
+test('hand-walk: the rate is constant and indexed by diffuse steps', async ({ page }) => {
+	const errors: string[] = [];
+	page.on('pageerror', (e) => errors.push(e.message));
+	page.on('console', (m) => {
+		if (m.type() === 'error') errors.push(m.text());
+	});
+
+	await openTrail(page);
+	const readout = page.getByTestId('beta-readout');
+	const multiplier = page.getByTestId('rate-multiplier');
+	const beta = async () => Number(await readout.getAttribute('data-beta'));
+
+	// AC1/AC3: 1.0x and 2.0% at load, with the picker hidden in Advanced.
+	await expect(multiplier).toHaveValue('1');
+	await expect(page.locator('.rate-control .param-value')).toHaveText('1.0×');
+	expect(await beta()).toBeCloseTo(0.02, 6);
+	await expect(readout).toContainText('≈ 2.0%');
+	await expect(page.getByRole('radiogroup', { name: 'Noise schedule' })).toHaveCount(0);
+
+	// Three diffuse clicks each stay at 2%. The changed counts are
+	// stochastic, so they are recorded as an annotation for the PR, not
+	// asserted.
+	const counts: number[] = [];
+	let prev = (await readProse(page))!;
+	for (let i = 1; i <= 3; i++) {
+		await page.getByTestId('diffuse-button').click();
+		await expect(page.getByTestId('t-max')).toHaveText(String(i), { timeout: TIMEOUT });
+		const row = (await readProse(page))!;
+		counts.push(row.spans.filter((s, j) => s.tokenId !== prev.spans[j]!.tokenId).length);
+		prev = row;
+		expect(await beta()).toBeCloseTo(0.02, 6);
+	}
+	test.info().annotations.push({ type: 'diffuse-changed', description: counts.join(',') });
+
+	// Scrub to row 0 and make 20 neighbour jumps: 1.0x / 2.0% all the way.
+	await page.getByTestId('time-slider').focus();
+	await page.keyboard.press('Home');
+	await expect(page.getByTestId('t-max')).toHaveText('3');
+	await pin(page, 1);
+	for (let i = 1; i <= 20; i++) {
+		await page.getByTestId('flip-button').click();
+		await expect(page.getByTestId('t-max')).toHaveText(String(i), { timeout: TIMEOUT });
+	}
+	expect(await beta()).toBeCloseTo(0.02, 6);
+	await expect(readout).toContainText('≈ 2.0%');
+
+	// AC3: opening Advanced shows the picker beside the plot, still Constant.
+	await page.getByRole('button', { name: /Advanced/ }).click();
+	const picker = page.getByRole('radiogroup', { name: 'Noise schedule' });
+	await expect(picker.getByRole('radio', { name: /Constant/ })).toHaveAttribute(
+		'aria-checked',
+		'true',
+	);
+
+	// Linear reads at diffuse steps, not rows: after 20 flips it is still
+	// beta_0 = 1e-4, not the ramp's row-20 value.
+	await picker.getByRole('radio', { name: /Linear/ }).click();
+	expect(await beta()).toBeCloseTo(1e-4, 8);
+	await expect(readout).toContainText('1.0e-4');
+
+	// Scrub to row 0 and diffuse twice: the ramp's steps 0 and 1.
+	await page.getByTestId('time-slider').focus();
+	await page.keyboard.press('Home');
+	await expect(page.getByTestId('t-max')).toHaveText('20');
+	await page.getByTestId('diffuse-button').click();
+	await expect(page.getByTestId('t-max')).toHaveText('1', { timeout: TIMEOUT });
+	expect(await beta()).toBeCloseTo(1.6656e-4, 8);
+	await expect(readout).toContainText('1.7e-4');
+
+	await page.getByTestId('diffuse-button').click();
+	await expect(page.getByTestId('t-max')).toHaveText('2', { timeout: TIMEOUT });
+	expect(await beta()).toBeCloseTo(2.3311e-4, 8);
+
+	expect(errors).toEqual([]);
+});

@@ -20,7 +20,7 @@ const LINEAR_INFO = {
 	plainName: 'Steady ramp',
 	gloss: 'Noise increases at a constant pace — the same amount of corruption at every step.',
 	tooltip: {
-		text: 'The linear schedule raises the per-step noise rate $\\beta_t$ at a constant pace from a small starting value to a larger ending value. Every step adds roughly the same amount of new noise. This is the simplest schedule and a good default.',
+		text: 'The linear schedule raises the per-step noise rate $\\beta_t$ at a constant pace from a small starting value to a larger ending value. Every step adds roughly the same amount of new noise, so a ramp advances only when you diffuse.',
 		math: '\\beta_t = \\beta_{\\min} + (\\beta_{\\max} - \\beta_{\\min}) \\cdot \\frac{t}{T-1}',
 	},
 } as const;

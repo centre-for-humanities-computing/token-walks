@@ -32,7 +32,7 @@
 </script>
 
 {#if schedule}
-	<figure class="schedule-plot" aria-label="Noise schedule: beta over time">
+	<figure class="schedule-plot" aria-label="Noise schedule: beta per diffuse step">
 		<svg viewBox="0 0 {WIDTH} {HEIGHT}">
 			<!-- Y-axis -->
 			<line
@@ -66,7 +66,7 @@
 				y={PAD_TOP + PLOT_H + 14}
 				text-anchor="middle"
 				font-size="8"
-				fill="#888">T</text
+				fill="#888">T − 1</text
 			>
 			<!-- beta_t -->
 			<polyline points={betaPoints} fill="none" stroke="#377eb8" stroke-width="1.5" />
@@ -82,8 +82,8 @@
 			<text x={PAD_LEFT + 24} y={PAD_TOP + PLOT_H - 11} font-size="8" fill="#333">βₜ</text>
 		</svg>
 		<figcaption class="plot-caption">
-			At each step, this fraction of tokens is eligible for corruption. The schedule controls how
-			aggressively the noise ramps up.
+			At each diffuse step, this fraction of tokens is eligible for corruption. The schedule is read
+			at the number of diffuse steps taken — jumps and flips never advance it.
 		</figcaption>
 	</figure>
 {/if}
